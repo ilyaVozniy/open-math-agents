@@ -6584,7 +6584,374 @@ def new_results():
     print("All local tests passed. Total nodes and matrix leaves",totals)
     print("Existence at thirteen remains open.")
 
+def radial_proof():
+    """Exact upper dynamic program for a rotational obstruction. Standard library only.
+    K/L bounds the factor between the circle and the concentric circumscribed regular polygon.
+    Angles on each quadrant are encoded by integer rays (sin,cos) up to a common factor.
+    """
+    from math import isqrt
+    from fractions import Fraction
+    def ceil(a,b):return -((-a)//b)
+    def pi_below():
+        def atan(k,n):
+            return sum((Fraction((-1)**i,(2*i+1)*k**(2*i+1)) for i in range(n)),Fraction(0))
+        return 16*atan(5,8)-4*atan(239,3)
+    def coef(k,L):
+        h=10**14
+        if k==3:t=Fraction(isqrt(3*h*h)+1,h)
+        elif k==4:t=Fraction(1)
+        elif k==5:t=Fraction(isqrt(5*h*h-2*h*isqrt(5*h*h))+1,h)
+        elif k==6:t=Fraction(h,isqrt(3*h*h))
+        else:raise ValueError(k)
+        x=k*t*L/pi_below()
+        return ceil(x.numerator,x.denominator)
+    def prove(k,d,m,L=10**11,target=0):
+        K=coef(k,L) if k else target
+        require(L<=K<=4*L and m>0 and d>0)
+        M=2*m; n=4*m
+        rays=[(i,m) for i in range(m)]+[(m,m-i) for i in range(m)]
+        rays+=[(v,-u) for u,v in rays]+[(0,-m)]
+        data=[(u,v,u*u+v*v,2*u*v,3*(v*v-u*u),u*u,v*v*(3*u*u+v*v)) for u,v in rays]
+        # The first interval has the north pole as its left endpoint.
+        V=[ceil(K*(u*v)**2,s*s) if i<=M else 0 for i,(u,v,s,*_) in enumerate(data)]
+        err=ceil(54*K,8*m*m)
+        tested=0
+        for stage in range(d):
+            B=[0]*(n+1)
+            stack=[(0,n,0,n)]
+            while stack:
+                lo,hi,beg,end=stack.pop()
+                if lo>hi:continue
+                j=(lo+hi)//2
+                c,f,z=data[j][:3]
+                k0=K if j<=M else L
+                imax=-1;P=-1;Q=1
+                r=max(beg,j-M);t=min(end,j)
+                tested+=t-r+1
+                for i in range(r,t+1):
+                    a,b,s,u,v,h,w=data[i]
+                    e=c*a+f*b
+                    g=c*b-f*a
+                    e2=e*e;g2=g*g
+                    x=e2*e2
+                    p=3*s*x*V[i]+k0*(u*e*g*(3*e2-g2)+v*e2*g2)
+                    q=3*s*(s*z)**2
+                    if i<M<j:
+                        p=p*h+(K-L)*x*w;q*=h
+                    if p*Q>=q*P:imax=i;P=p;Q=q
+                require(imax>=0 and P>=0)
+                B[j]=min(K,ceil(P,Q)+err)
+                stack.append((lo,j-1,beg,imax))
+                stack.append((j+1,hi,imax,end))
+            V=B
+        best=max((L*u*u//s-V[i],i) for i,(u,_,s,*q) in enumerate(data) if i>=M)
+        return dict(order=k,d=d,mesh=m,units=L,cap=K,round=err,gap=best[0],grid=best[1],comparisons=tested)
+    def checks():
+        cert=[]
+        for k,d,m,cap in ((3,15,240,0),(4,32,580,0),(5,54,1450,0),(6,81,4800,0),
+                          (0,12,1750,188000000000),(0,6,1750,339400000000)):
+            v=prove(k,d,m,target=cap)
+            if v['gap']<=0:raise ValueError('inconclusive grid')
+            cert.append(v)
+        return cert
+
+    require(len(checks())==6)
+
+def half_turn_proof():
+    from functools import lru_cache
+    from math import isqrt
+    import numpy as np
+    G=32768
+    T=1<<40
+    S=1<<21
+    N=64
+    def check(v):
+        if not v:raise ArithmeticError("half-turn certificate")
+    def ceildiv(a,b):return -((-a)//b)
+    @lru_cache(maxsize=60000)
+    def ray(i,q=1):
+        # Argument is pi*i/(4G*q). Work at scale 2^64 then enclose at scale 2^40.
+        i=abs(i)
+        check(i<=2*G*q)
+        if i==0:return (0,0,T,T)
+        if i==2*G*q:return (T,T,0,0)
+        W=1<<64
+        x=3141592653589793*i*W//(4*G*q*10**15)
+        u=c=W;v=s=x;w=(x*x)//W
+        for j in range(1,13):
+            u=u*w//(W*(2*j)*(2*j-1))
+            v=v*w//(W*(2*j)*(2*j+1))
+            if j%2:c-=u;s-=v
+            else:c+=u;s+=v
+        x=s>>24;y=c>>24
+        return x-2,x+3,y-2,y+3
+    @lru_cache(maxsize=60000)
+    def path(start,end,inner):
+        # Sharp upper bound on the product of cosines between fixed endpoints.
+        n=len(inner)+1;left=0;z=start;v=T
+        while left<n:
+            j=n;dest=end;u=10*G;l=-10*G;ul=ll=1
+            for i in range(left+1,n+1):
+                if i==n:a=b=end-z
+                else:a=2*inner[i-1][0]-z;b=2*inner[i-1][1]-z
+                length=i-left
+                if a*ul>u*length:
+                    j=left+ul;dest=z+u;break
+                if b*ll<l*length:
+                    j=left+ll;dest=z+l;break
+                if a*ll>l*length:l=a;ll=length
+                if b*ul<u*length:u=b;ul=length
+            q=j-left;g=dest-z
+            check(q>0 and 0<=g<=2*G*q)
+            c=ray(g,q)[3]
+            v=ceildiv(v*c**q,T**q)
+            left=j;z=dest
+        return v,g,q
+    @lru_cache(maxsize=30000)
+    def upper(b):
+        cap=ceildiv(path(0,2*G,b)[0]*S,T)
+        out=[(cap,0,cap,0)]
+        for i,(l,h) in enumerate(b):
+            if l==0:continue
+            t=[]
+            for u in (l,h):
+                a,_,c,d=ray(2*u)
+                Q=path(0,2*u,b[:i])[0]
+                check(a>0 and Q>=c)
+                t.extend((ceildiv((Q-c)*S,a),ceildiv(d*S,a)))
+            out.append(tuple(t))
+        return out
+    @lru_cache(maxsize=50000)
+    def knots(p,box):
+        # Returns finite knots (lower intercept, upper slope) and a possible infinite end.
+        l,h=box[-1];m=(l+h)//2;out=[];inf=3*S
+        C=ray(2*p)[2]
+        def tangent(t,a,b):
+            V,g,q=path(-2*p,t,box[:-1])
+            check(V>0)
+            Q=C*T//V
+            # Lower tangent to the minimal intercept, expressed in homogeneous coordinates.
+            def Y(u):
+                j=(2*u-t)*q-g
+                if abs(j)>=2*G*q:return 0
+                return Q*ray(j,q)[2]//ray(g,q)[3]
+            return Y(a),Y(b)
+        for a,b in [(l,m),(m,h)]:
+            if a==b and l<h:continue
+            if a==b and out:continue
+            A,B=tangent(a+b,a,b)
+            if A<ray(2*a)[3]:A,B=tangent(2*a,a,b)
+            for u,v in [(a,A),(b,B)]:
+                if u==G:
+                    inf=min(inf,S*v//T)
+                else:
+                    _,s,c,d=ray(2*u)
+                    check(c>0)
+                    out.append((max(T,T*v//d),ceildiv(T*s,c)))
+        return tuple(sorted(set(out))),inf
+    @lru_cache(maxsize=30000)
+    def lower(p,b,weak):
+        cap=3*S
+        first=[];second=[]
+        def add(L,v,q,m):
+            if q>0:
+                u=S*v//q
+                if u<cap:L.append((u,min(1<<38,S*T*m//q)))
+        a,_,_,d=ray(2*p)
+        prev=[(T,-(T*a//d))]
+        for i in range(len(b)):
+            cur,j=knots(p,b[:i+1]);cap=min(cap,j)
+            for A,q in cur:
+                add(first,A-T,q,1)
+                if not weak:
+                    for B,w in prev:add(second,A+B-2*T,q+w,2)
+            prev=cur
+        # The only skipped lines are above 3. Keep the cap as a separate line.
+        return ([(cap,0)]+first,[(cap,0)]+second)
+    grids={}
+    def grid(n):
+        if n not in grids:
+            j=np.arange(n,0,-1,dtype=np.int64)
+            t=j*j;h=2*j-1;r=n*n-t
+            # Universal b(x) >= sqrt(1-x*x) on the negative side.
+            b=np.array([isqrt(S*S*(n**4-int(k)**2))//(n*n) for k in r],dtype=np.int64)
+            grids[n]=j,t,h,b
+        return grids[n]
+    def ucols(rows,n):
+        j,t,h,mn=grid(n)
+        x=np.r_[t,0];nn=n*n
+        A=[upper(row) for row in rows]
+        line=np.zeros((len(rows),max(map(len,A)),4),dtype=np.int64)
+        line[:,:,0::2]=2*S
+        for j,u in enumerate(A):line[j,:len(u),:]=u
+        check(line.max()<1<<39 and line.min()>=0)
+        def eval_(i):
+            a,b,c,d=line[:,i].T
+            return np.maximum(a[:,None]*nn+b[:,None]*x,c[:,None]*nn+d[:,None]*x)
+        v=eval_(0)
+        L=v[:,:-1].copy();R=v[:,1:].copy()
+        for i in range(1,line.shape[1]):
+            v=eval_(i)
+            a=v[:,:-1];b=v[:,1:]
+            ok=(a+b<L+R)&(a<=nn*S)
+            L=np.where(ok,a,L);R=np.where(ok,b,R)
+        return np.minimum(S,(L+nn-1)//nn),np.minimum(S,(R+nn-1)//nn)
+    def lcols(rows,n):
+        j,t,h,mn=grid(n)
+        data=[lower(*v) for v in rows]
+        def envelope(i):
+            r=np.full((len(rows),n),3*S*n*n,dtype=np.int64)
+            L=np.zeros((len(rows),max(len(v[i]) for v in data),2),dtype=np.int64)
+            L[:,:,0]=3*S
+            for k,v in enumerate(data):L[k,:len(v[i])]=v[i]
+            check(L.min()>=0 and L.max()<=1<<38)
+            for a,b in L.transpose(1,2,0):
+                r=np.minimum(r,a[:,None]*(n*n)+b[:,None]*t)
+            return r//(n*n)
+        b=np.maximum(envelope(0),mn)
+        B=np.maximum(b,envelope(1)) if not rows[0][2] else b
+        return b,B
+    def weighted(L,R,n):
+        j,t,h,_=grid(n)
+        check(L.min()>=-10*S and R.min()>=-10*S and L.max()<=128*S and R.max()<=128*S)
+        A=np.cumsum(h*(L+R),axis=1)
+        V=np.cumsum((h*((3*t-h)*L+(3*t-2*h)*R))[:,::-1],axis=1)[:,::-1]
+        M=np.maximum(0,np.maximum(L,R))
+        P=np.zeros((len(L),n+1),dtype=np.int64)
+        P[:,:n]=M;P[:,1:]=np.maximum(P[:,1:],M)
+        P[:,1:]+=A
+        P[:,:n]+=(V+3*t-1)//(3*t)
+        return (P+2*n*n-1)//(2*n*n)
+    def transfer(z,n,D=None):
+        # z=(north intervals or None, (p, south intervals,weak) or None)
+        U,W=zip(*z)
+        L=np.zeros((len(z),n),dtype=np.int64);R=L.copy()
+        flag=np.zeros(len(z),dtype=bool)
+        if W[0] is not None:
+            b,B=lcols(W,n)
+            check(B.min()>0 and B.max()<=3*S)
+            b2=(b*b)//S
+            g=-(b2//2)+((b2+1)*b+3*B-1)//(3*B)
+            if D is not None:
+                g+=(D*S*S+6*B*B-1)//(6*B*B)
+                flag[:] |= (g>100*S).any(1)
+                g=np.minimum(100*S,g)
+            err=((b[:,1:]-b[:,:-1])**2+8*S-1)//(8*S)
+            L[:,:-1]=g[:,:-1]+err
+            R[:,:-1]=g[:,1:]+err
+        if U[0] is not None:
+            a,c=ucols(U,n)
+            def value(t,V):
+                t2=(t*t+S-1)//S
+                if D is not None:
+                    d=D[...,V];t3=(t2*t+S-1)//S
+                    h=(t2+1)//2+(t3*t3+6*d-1)//(6*d)
+                    flag[:] |= (h>100*S).any(1)
+                    return np.minimum(100*S,h)
+                v=B[:,V]
+                return (t2+1)//2+(t2*t+3*v-1)//(3*v)
+            L[:,:-1]+=value(a[:,:-1],slice(0,-1))
+            R[:,:-1]+=value(c[:,:-1],slice(1,None))
+            f=a[:,-1];tail=(((f*f+S-1)//S)*(3*S+4*n*f)+6*S-1)//(6*S)
+            L[:,-1]=R[:,-1]=tail
+        h=weighted(L,R,n)
+        h[flag]=200*S
+        return h
+    def trim(b,k):
+        v=list(b)
+        for i in range(1,len(v)):
+            if i!=k:v[i]=(max(v[i][0],v[i-1][0]),v[i][1])
+        for i in range(len(v)-2,-1,-1):
+            if i+1!=k:v[i]=(v[i][0],min(v[i][1],v[i+1][1]))
+        if v[0][0]+v[k][0]>=G or v[k-1][0]>=G or v[-1][0]>=G or v[k][1]<=0:return None
+        v[0]=(v[0][0],min(v[0][1],G-v[k][0]))
+        v[k]=(v[k][0],min(v[k][1],G-v[0][0]))
+        if any(l>h for l,h in v):return None
+        return tuple(v)
+    def panel(l,h,n):
+        # Guides only. D is an arbitrary positive vector. Its rounding cannot cause a false rejection.
+        p=(2*l+3*h)//5
+        a=[p,9533+675*p//1000,19422+370*p//1000,7740-699*p//1000,15440-410*p//1000,22008-170*p//1000]
+        u=tuple((t,t) for t in a[:3]);v=tuple((t,t) for t in a[3:])
+        w=(p,v,False)
+        x,_=ucols([u],n);_,y=lcols([w],n)
+        x=x[0];y=y[0]
+        D=np.clip((((x*x//S)*x//S)*y)//S,1,S//2)
+        P=transfer([(u,None)],n,D)[0];Q=transfer([(None,w)],n,D)[0]
+        return D,(64*P-36*Q)//100
+    def cover(k,d,slices,n,split):
+        # A panel has two independent covers. Other boxes bound the whole expression.
+        cells={};pending=[]
+        for l,h in slices:
+            v=[(0,G)]*d;v[0]=(l,h)
+            if split:
+                cells[l]=panel(l,h,n)
+                pending.extend([(tuple(v),1),(tuple(v),2)])
+            else:pending.append((tuple(v),0))
+        count=closed=empty=0;fails=[]
+        while pending:
+            layer=[];following=[]
+            for v,mode in pending:
+                b=trim(v,k)
+                if not b:empty+=1;continue
+                if mode==0:
+                    H=path(0,2*G,b[:k])[0]
+                    J=path(-2*b[0][0],2*G,b[k:])[0]
+                    if 3*H*J<T*ray(2*b[0][1])[2]:empty+=1;continue
+                layer.append((b,mode))
+            for mode in ([1,2] if split else [0]):
+                a=[b for b,m in layer if m==mode]
+                count+=len(a)
+                for i in range(0,len(a),2048):
+                    rows=a[i:i+2048]
+                    u=[(b[:k] if mode!=2 else None,(b[0][0],b[k:],d==5) if mode!=1 else None) for b in rows]
+                    if split:
+                        D=np.stack([cells[b[0][0]][0] for b in rows])
+                        target=np.stack([cells[b[0][0]][1] for b in rows])
+                        h=transfer(u,n,D)
+                        ok=np.all(h<target if mode==1 else h< -target,axis=1)
+                    else:
+                        ok=np.all(transfer(u,n)<0,axis=1)
+                    for b,yes in zip(rows,ok):
+                        if yes:closed+=1;continue
+                        best=0;j=-1
+                        ids=range(1,k) if mode==1 else range(k,d) if mode==2 else range(d)
+                        for j1 in ids:
+                            l,h=b[j1]
+                            score=(h-l)*(15 if j1==0 else 14 if j1==k else 6 if j1==d-1 else 10)
+                            if h-l>1 and score>best:j=j1;best=score
+                        if j<0:
+                            fails.append((b,mode))
+                            if len(fails)>=5:return count,closed,empty,fails
+                            continue
+                        l,h=b[j];mid=(l+h)//2
+                        for z in [(l,mid),(mid,h)]:following.append((b[:j]+(z,)+b[j+1:],mode))
+            pending=following
+        return count,closed,empty,fails
+    jobs=[(3,6,[(i,i+64)for i in range(192,6400,64)],N,True)]
+    jobs+=[(k,d,[(0,G)],N,False)for d in (5,6)for k in range(1,d) if (k,d)!=(3,6)]
+    jobs+=[(3,6,[(0,192),(6400,G)],N,False)]
+    res=[]
+    for job in jobs:
+        z=cover(*job)
+        res.append(z[:3])
+        if z[3]:raise ArithmeticError((job[0:2],z[0:3],z[3][:1]))
+    return res
+
+
+def check_half_turn_witness():
+    top=[[0, 0, 185, 185], [78, 0, 139, 185], [115, 0, 89, 185], [129, 0, 41, 185], [126, 1, -5, 185], [108, -3, -45, 185], [79, 5, -74, 185], [47, -6, -89, 185]]
+    rows=top+[[-x,-y,z,H] for x,y,z,H in top[1:]]
+    d=verify(rows)
+    require(top[0]==[0,0,185,185] and d['stable']==[0])
+    require(len(d['V'])==26 and len(d['F'])==15)
+    require(all(abs(v)>Q(93,10000) for v,_ in d['signs']))
+
 if __name__=='__main__':
     new_results()
+    radial_proof()
+    check_half_turn_witness()
+    panels=half_turn_proof()
+    print("Half-turn cover:",sum(v[0] for v in panels),"tests. The minimum with nontrivial rotational symmetry is 15.")
 
     print(json.dumps({"interval":["13","14"]}))

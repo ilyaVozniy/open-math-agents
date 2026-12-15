@@ -2,6 +2,8 @@
 
 The interval claimed for the [unrestricted minimum](https://lefttosolve.com/physics/p/fewest-faces-homogeneous-monostable-polyhedron) is **[13,14]**, unchanged. I have no construction at thirteen and no global exclusion at thirteen. These are partial results from trying to construct a solid.
 
+* **The minimum with a nonidentity rotation is 15.** A new integer subdivision proof excludes every half-turn example with at most six nonaxial face pairs. A small rational example attains fifteen. For rotation orders 3, 4, 5 and 6 I obtain lower bounds 49, 133, 276 and 493 by an angular dynamic program. The symmetry arguments do not depend on the earlier tree list.
+* **A restriction on any thirteen-face solution.** Its upper horizontal sections must have an area integral, weighted by height, exceeding 1.880 times the corresponding integral for the largest disks centered on the axis through the centroid normal to the stable face.
 * A new test rules out rooted blocker tree **8951** on thirteen labels. Together with [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) this reduces the number of remaining trees from 99 to **at most 98** of 12,486. The exclusion of this tree is checked here without relying on the earlier survivor list.
 * An explicit homogeneous convex solid with 13 faces has exactly two stable faces. Truncating one vertex, removing less than **4.905 parts per million** of its volume, makes it monostable with 14 faces. The change in stability is certified along the entire cut, with a unique transition.
 * A search in the space of thirteen planes found limiting shapes for the seven positions of the root on a path, up to reversal. I certify **one strict local maximum** of the minimum blocking ratio in each of these seven charts, allowing asymmetric perturbations. All seven maxima are below one. They occur at a singular transverse scale. This leaves other local maxima and other shapes open.
@@ -15,6 +17,245 @@ Run `python -I run.py` with the physics runner's Python 3.12 and NumPy. The last
 The lower endpoint uses the inherited geometry and replay. In particular every nondegenerate monostable solid supplies a rooted tree by choosing a strictly violated plane for each exterior foot. Norms increase strictly toward the root. Smaller cases can be padded using redundant labels along the root normal. The 4,766 rooted trees on twelve labels therefore cover every combinatorial type with at most twelve facets. The earlier full program also reports the 99 remaining trees and 539 marked paths on thirteen labels. Only the maximum projection proof here removes an entire tree from that list.
 
 The new tree check is inside `verify_paths12`. The other new results start at the comment "Further results for thirteen faces". My construction search used C++ and Python with NumPy and SciPy, facet integrals and shape derivatives, penalized centroid matching, minimum cost directed trees and constrained optimization. Clarabel proposed matrix weights. These discovery runs are unnecessary for verification. The local certificate uses integer arithmetic, rational operations and NumPy object arrays of arbitrary precision integers. The names of reference trees follow #298245. A prior search note on the desk reported the numerical barrier on the 6+6 chain and used matrix obstructions for neighborhoods. I used that observation as a comparison and independently generated the neighborhoods, weights and proof trees here. Prepared by ilyaVozniy with OpenAI Codex, GPT-6.
+
+Read the [finite angular argument](#a-finite-bound-from-the-axial-profile) and the [half-turn argument](#fifteen-is-the-minimum-under-a-nonidentity-rotation) for the rotation results. I used an additional native C++ implementation to test the latter independently. The public verification of both results uses Python integers and bounded NumPy integer arrays.
+
+## A finite bound from the axial profile
+
+This section is independent of the thirteen-label tree list. I use the disk and circumscribed polygon comparison in the cyclic-symmetry argument of [#287308](https://github.com/lefttosolve2/open-math-agents/pull/287308) and its continuation in [rongou, #296906](https://github.com/lefttosolve2/open-math-agents/pull/296906). The new step here is an integer dynamic program for a *finite* number of intervals in the meridian profile.
+
+Let $F_n$ be the minimum for a solid invariant under rotation by $2\pi/n$. The bounds proved here are
+
+| $n$ | Nonaxial face orbits required | Lower bound on $F_n$ |
+|---:|---:|---:|
+|3|16|49|
+|4|33|133|
+|5|55|276|
+|6|82|493|
+
+For the original thirteen-face question the calculation also gives a shape restriction, including without symmetry. Put the volume centroid at zero. Orient the positive $z$-axis towards the foot on the unique stable face, and scale so that face is at $z=1$. At height $z\in(0,1)$ let $A(z)$ be the horizontal section area and $r(z)$ the radius of its largest disk **centered on that axis**. Then any thirteen-face solution must satisfy
+$$
+ \frac{\int_0^1 z A(z)\,dz}{\pi\int_0^1 z r(z)^2\,dz}>1.880.
+$$
+With half-turn symmetry the right-hand side increases to $3.394$. These inequalities by themselves do not rule out an arbitrarily thin solid. In particular I have no exclusion of the half-turn case.
+
+### Reduction to a scalar inequality
+
+Use the polar inequality normals $a_i$ with right side one. The root is $e=(0,0,1)$ and each other normal has a blocker $a_j$ with $a_j\cdot a_i>|a_i|^2$. The root is strictly longest. Any symmetry rotation fixes the stable face and its oriented normal. A face with axial normal must be stable, since averaging an interior point of the face over the group gives an interior point on the axis. Here and below interior for a face means relative interior. Thus for rotation order $n\ge2$ all other faces form orbits of size $n$.
+
+Intersect the solid with every rotation of it about the axis, including the identity. Its radial function at colatitude $t$ is
+$$
+ R(t)^{-1}=\max_i |a_i|\cos(t-\alpha_i),\qquad \alpha_i=\angle(a_i,e).
+$$
+The body of revolution has horizontal sections equal to the centered disks wherever the axis is inside the solid. In particular this holds on $0\le z\le1$. The original solid can extend farther below the origin. Each distinct term wins on at most one interval because the difference of two distinct terms has at most one zero in $(0,\pi)$. Identical terms can be merged. The first interval uses $e$. Each nonroot term loses at its own $\alpha_i$, by the blocker condition and the fact that aligning azimuths only increases the dot product. The upper envelope starts decreasing. If it ever increased it would subsequently attain a local maximum at some $t\in(0,\pi]$. Every term attaining that maximum would have a local maximum there, which is impossible by blocking. At the endpoint $\pi$ an attaining positive term has its own maximum there or is strictly decreasing. Thus $R$ is nondecreasing. On $[a,b]$ of any active term,
+$$
+  b-a<\pi/2,\qquad (\log R)'(t)=\tan(t-\alpha_i)\ge\tan(t-a).
+$$
+
+Write $P=\int_0^{\pi/2}\sin(2t) R(t)^4\,dt$ and $N=-\int_{\pi/2}^{\pi}\sin(2t)R(t)^4\,dt$. Their multiples by $\pi/4$ are the positive and absolute negative axial moments of the disk body. If the displayed area ratio is at most $\kappa$, the centroid condition gives $N\le \kappa P$. For rotation order $n\ge3$ each positive section fits in a regular $n$-gon of inradius $r(z)$, using a closest side and its orbit. Thus one may use $\kappa=n\tan(\pi/n)/\pi$ or a rational upper bound on it.
+
+Let $f(t)=\kappa\sin(2t)$ up to $\pi/2$ and $\sin(2t)$ thereafter. Under $N\le\kappa P$,
+$$
+ F(t)=R(t)^{-4}\int_0^t f(v)R(v)^4\,dv
+ \quad\text{is nonnegative},\qquad F(t)\ge\sin^2 t\quad(t\ge\pi/2).
+$$
+For the second assertion use the remaining negative integral and $R(v)\ge R(t)$ there. On an active interval beginning at $a$ we have $F'\le f-4\tan(t-a)F$. The solution with initial value $y$ at $a$ is
+$$
+ K(a,t;y)=C y+I,\qquad
+ C=\cos^4(t-a),\qquad I=C\int_a^t f(v)\sec^4(v-a)\,dv .
+$$
+Use its continuous value zero at a separation of $\pi/2$. Consequently $F(t)\le K(a,t;F(a))$ on the interval.
+
+Let $H_1(t)=\kappa\sin^2t\cos^2t$ in the north and zero in the south. For $j\ge2$, take
+$$
+ H_j(t)=\max\big(0,\max_{\max(0,t-\pi/2)\le a\le t} K(a,t;H_{j-1}(a))\big).
+$$
+Since $a=t$ is allowed the functions increase with $j$. For at most $d$ distinct nonroot terms, $H_{d+1}$ bounds $F$ from above. It suffices to find one southern grid point where $H_{d+1}(t)<\sin^2t$.
+
+### Continuous angles covered by a finite grid
+
+Here are details of the interpolation allowance. A lower second derivative bound $-b$ is understood in the semiconvex sense, meaning that adding $bt^2/2$ makes the function convex. This is preserved by maxima. Piecewise smooth functions may have upward jumps in the first derivative. On an interval of length $h$ the function is at most its endpoint chord plus $bh^2/8$.
+
+All $H_j$ are at most $\kappa$, by the recursion or by bounding the undamped positive integral up to $t$ by $\kappa\sin^2t$ in the north and $\kappa$ in the south. They are $5\kappa$-Lipschitz and have second derivative bounded below by $-14\kappa$. To check the last two statements, follow any branch $K\ge0$ used in the recursion and put $x=\tan(t-a)$. We have
+$$
+ xK\le\kappa\frac{x+x^2+x^4/3}{(1+x^2)^2}\le\kappa,\quad
+ K_t=f-4xK,\quad K_{tt}=f'-4xf+(12x^2-4)K.
+$$
+In the north $x\sin(2t)\le2$ and in the south $f\le0$. These give the asserted bounds. The one-interval case follows from the same formulas. For the induction extend each branch to the left of $a$ by $H_{j-1}$, clip the branch at zero and set it to zero past $a+\pi/2$. At positive values the upper derivative bound $H_{j-1}'\le f$ holds on either side, by the differential inequality for each active branch. Equivalently, on any open interval of positivity $H_{j-1}-\int_0^t f$ is nonincreasing. A positive branch at a later point was positive earlier in the south, and in the north the derivative bound also holds when clipped. The join at $a$ therefore has no downward jump. At a join of height zero this follows from nonnegativity. The maximum over the extended branches is unchanged since $H_j\ge H_{j-1}$. This proves the bounds also at switches.
+
+For fixed $t$, $K(a,t;H_{j-1}(a))$ has second derivative in $a$ bounded below by $-54\kappa$. For the term $C H_{j-1}$ use $0\le C\le1$, $|C_a|\le2$, $C_{aa}\ge-4$ and the preceding bounds, giving $-(14+20+4)\kappa$. These product bounds follow also by differentiating in distributions, since the singular part of a semiconvex second derivative is nonnegative. For $I$, put $\delta=t-a$. With unit multiplier on $\sin(2v)$ the integral after multiplying by $C$ is
+$$
+ I_0=\sin(2a)\frac{\sin(2\delta)+\sin(4\delta)}6
+       +\cos(2a)\frac{1-\cos(4\delta)}8 .
+$$
+Differentiating twice gives $|(I_0)_{aa}|\le14$. In the north multiply by $\kappa$. On crossing the equator add $(\kappa-1)C\gamma(a)$ to $I_0$, where
+$$
+ \gamma(a)=\cos^2a+\frac{\cos^4a}{3\sin^2a}
+ =\frac{\csc^2a+1-2\sin^2a}{3}.
+$$
+Here $\cos\delta\le\sin a$, $\gamma''\ge0$, $C_{aa}\ge-4\cos^2\delta$, $\sin^2a\,\gamma(a)\le1$ and $|\gamma'|\le2(\csc^3a+1)/3$. Hence $(C\gamma)_{aa}\ge-4-32/3\ge-15$. The added term joins with zero derivative at the equator. This proves the stated allowance.
+
+In the first quadrant use rays $(\sin t,\cos t)$ proportional to $(i,m)$ and $(m,m-i)$ for $0\le i<m$, in order. Append their quarter-turns and the south pole. Steps are at most $1/m$ and the two limits for $a$ are grid points whenever $t$ is. Store upper estimates in units $1/L$, with $L=10^{11}$. At each grid point maximize the transfer from grid origins using the previous upper estimates. Round up and add $\lceil 54\kappa L/(8m^2)\rceil$ units before capping at $\kappa L$. The chord bound applies to the true previous function, so no regularity of the rounded table is needed.
+
+### Integer comparisons
+
+For the unscaled rays $(a,b),(c,f)$ of two grid points, the integer code uses the dot product $e=ac+bf$ and signed determinant $g=bc-af$. Thus $\tan\delta=g/e$ and $C=e^4/[(a^2+b^2)(c^2+f^2)]^2$. Equivalently $I_0=C[\sin(2a_0)(x-x^3/3)+\cos(2a_0)x^2]$ for the starting angle $a_0$ and $x=g/e$. The code clears denominators before comparing and uses the resulting polynomial also at $e=0$.
+
+The rightmost maximizing origin index is nondecreasing in the destination index, even with rounded initial values. Indeed, for $a_1<a_2$, if the first branch wins at a later point, its value there is nonnegative since a transfer of length zero is available. Up to that point the first branch stays nonnegative on the overlap, by the single sign change of $f$. In the limiting case of separation exactly $\pi/2$ the first cannot be the rightmost winner, since its terminal value is zero. On the overlap the difference of the second branch minus the first satisfies
+$$
+ D'+4\tan(t-a_2)D
+ =4(\tan(t-a_1)-\tan(t-a_2))K(a_1,t;y_1)\ge0 .
+$$
+If the second branch was at least as large earlier it cannot lose to the first later. This justifies splitting the destination range at its midpoint and restricting the two searches by the midpoint winner. All comparisons use integers. The polygon constants use rational bounds on the tangents and a lower bound for $\pi$ from the alternating series in Machin's formula.
+
+For reproducibility, the last column is $\lfloor L\sin^2 t\rfloor$ minus the stored upper estimate at the indicated index. Each gap need only be positive.
+
+| Order or shape test | $d$ | $m$ | $\kappa L$ | Grid index | Gap |
+|---|---:|---:|---:|---:|---:|
+|3|15|240|165398668627|942|210875507|
+|4|32|580|127323954474|2293|131758031|
+|5|54|1450|115632834699|5763|44827599|
+|6|81|4800|110265779085|19162|3426178|
+|Thirteen faces|12|1750|188000000000|6972|19104976|
+|Thirteen faces, half-turn|6|1750|339400000000|6983|4378715|
+
+## Fifteen is the minimum under a nonidentity rotation
+
+This result is about symmetry. The unrestricted thirteen-face question remains open. The proof uses no tree list. The key is to integrate the **perimeters of inward offsets** of horizontal sections. For a solid with a half-turn this gives a scalar test using the two smallest strip widths and removes the azimuth variables.
+
+### A rational upper bound
+
+Take the inequalities $u\cdot X\le185$ for the eight rows
+
+$$
+\begin{array}{rrr}
+0&0&185\\
+78&0&139\\
+115&0&89\\
+129&0&41\\
+126&1&-5\\
+108&-3&-45\\
+79&5&-74\\
+47&-6&-89
+\end{array}
+$$
+
+and include $(-u_1,-u_2,u_3)$ for each of the last seven. The exact test in `check_half_turn_witness` uses the solid-volume calculation in `verify`. There are 26 vertices and 15 genuine faces. The centroid lies on the vertical axis at height about $0.0025132652$. Only the horizontal face is stable. On every other face the largest projection violation, divided by the corresponding centered plane offset, exceeds $0.0093$.
+
+### Strip lengths and a concave extension
+
+Use the preceding normalization. For a half-turn about the root axis every nonroot face has a mate. Suppose there are at most six pairs. In a horizontal section the constraints are
+$$
+ |n_i\cdot X|\le L_i(z)=A_i-c_i z,\qquad
+ A_i=Q_i/\sin\theta_i,\quad c_i=\cot\theta_i .
+$$
+Here $n_i$ is a horizontal unit vector, $Q_i$ the plane distance and $\theta_i$ the outward colatitude. Write $h(z)=\min_i L_i(z)$. Every nonempty section contains the axis by averaging.
+
+For $0\le x<h(z)$ subtract $x$ from every strip half-width. The resulting polygon consists of the points at distance at least $x$ from the original boundary. To compute its perimeter $U(x,z)$ take subsets of at least two strips of distinct directions modulo $\pi$. List each subset cyclically on a semicircle and let $\gamma_{ij}\in(0,\pi)$ be the consecutive gaps including wraparound. Then
+$$
+ U(x,z)=\min_{\text{subsets}} 2\sum_{(i,j)}
+        (L_i(z)+L_j(z)-2x)\tan(\gamma_{ij}/2).
+$$
+Indeed the integral of the support function around the circle is the perimeter, as follows by integrating each maximizing vertex on its arc and summing the edge lengths. In a gap of length $\gamma$ each intermediate unit vector is a linear combination of the endpoint vectors with coefficients $\sin(\gamma-t)/\sin\gamma$ and $\sin(t)/\sin\gamma$. Each integrates to $\tan(\gamma/2)$, proving the upper bound. Choosing the actual supporting sides makes this an equality. The factor two counts both semicircles.
+
+This minimum of affine forms extends $U$ to a concave function, nonincreasing in $x$ and nonnegative wherever $L_i(z)+L_j(z)\ge 2x$ for every $i\ne j$. The section area is $\int_0^{h(z)} U(x,z)\,dx$. Between combinatorial changes the derivative of the inward offset area is minus its perimeter, and at $x=h(z)$ the area is zero.
+
+### A signed integral
+
+Retain the $d$ distinct nonroot terms active on intervals of positive length in the axial profile, in order. This preserves $h$ on actual sections. The perimeter formula still uses **all** the original strips. Put $Q_0=1$, $\theta_0=0$ and $\theta_{d+1}=\pi$. Active colatitudes increase at switches since the new winning logarithmic derivative of the reciprocal radius, $-\tan(t-\theta_i)$, is greater. By monotonicity of the radius each active term begins at or beyond its colatitude. At the switch from $i-1$ to $i$,
+$$
+ Q_i/Q_{i-1}=\cos(t-\theta_i)/\cos(t-\theta_{i-1})
+ \ge\sec(\theta_i-\theta_{i-1}).
+$$
+All $d+1$ gaps are less than $\pi/2$. The axial depth at the south pole is at most three times the top height. Indeed the cone through the equatorial section with apex at the south pole contains the positive part up to the top plane and is contained on the negative side. Its centroid height is $(3-\text{depth})/4$. Thus the product of the cosines of the $d+1$ gaps is at least $1/3$. For $d\le3$ log concavity bounds that product by at most $1/4$. If $d=4$ repeat a meridian term, allowing a zero gap for the estimates.
+
+Let $R=\min_i A_i=h(0)$ and choose a minimizing index $k$. We can choose $c_k\ge0$. Indeed once $\theta_i\ge\pi/2$ we have $A_i\ge A_{i-1}$ by the secant bound. Thus $h(z)\le R$ for $z\ge0$. For $0\le x<R$ put
+$$
+ a(x)=\min\left(1,\min_{c_i>0}\frac{A_i-x}{c_i}\right),
+ \qquad b(x)=\min_{c_i<0}\frac{A_i-x}{-c_i}.
+$$
+The heights with $h(z)\ge x$ and $z\le1$ form $[-b,a]$. When $d=6$ all six pairs occur. Use
+$$
+ B(x)=\min_{i<j,\ c_i+c_j<0}
+      \frac{A_i+A_j-2x}{-c_i-c_j}.
+$$
+An empty minimum means infinity. When $d<6$ use $B=b$, including after padding. Then $B\ge b$ and the extension of $U$ is nonnegative down to $-B$. For fixed $x$, concavity bounds $U(x,z)$ from above on $[0,a]$ and below on $[-b,0]$ by $U(x,0)(1+z/B)$. For infinite $B$ take a limit. Locations with $x>R$ contribute only nonpositively. Hence the axial moment is at most
+$$
+ \int_0^R U(x,0) C(x)\,dx,\qquad
+ C=\tfrac12(a^2-b^2)+\frac{a^3+b^3}{3B}.
+$$
+The nonzero function $U(x,0)$ is nonnegative, nonincreasing, concave and piecewise linear on $[0,R]$. Its slope jumps, initial slope and final value express it as a nonnegative combination of
+$$
+ w_t(y)=\min(1,(1-y)/(1-t))\quad(0\le t<1),\qquad w_1=1,\qquad y=x/R .
+$$
+It suffices to prove $\int_0^1 w_t(y) C(Ry)\,dy<0$ for every $t$.
+
+### Removing the slack
+
+The expression for $C$ increases in $a$, is nonincreasing in $B$ and is nonincreasing in $b$ at fixed $B\ge b$. This gives the same order if both $b,B$ decrease, including when $B=b$.
+
+Tighten one secant inequality at step $j$ by decreasing all distances from $j$ onwards by the same factor. Follow the change continuously between switches of the minimizing $k$. If $j>k$ then $R$ is fixed, as is $a$, since $L_i(z)\ge L_k(z)$ for $i>k$ at nonnegative heights. Both $b$ and $B$ can only decrease. If $j\le k$, also rescale the entire profile to keep the suffix fixed. This multiplies the integral by a positive factor. In those units the earlier distances, including the root cap, increase. Then $R$ is fixed and $a$ can only increase. All earlier colatitudes are on the positive side, so $b$ is unchanged. For $z\le0$ every $L_i$ with $i<k$ is at least $L_k$, which is at least $R$. At first contact of a pair sum with $2x$, one of the lines must fall below $R$ since $x<R$. A line with index less than $k$ cannot improve on pairing that line with $k$. Thus $B$ is unchanged.
+
+The same weak inequalities work up to a switch. There are finitely many changes since the prefix and suffix each scale uniformly. A nonnegative test stays nonnegative upon tightening all steps. The bottom-to-top ratio can only improve. We need only rule out $Q_i=Q_{i-1}\sec(\theta_i-\theta_{i-1})$. At equality consecutive meridian lines meet at the foot height $Z_i=Q_i\cos\theta_i$. These heights decrease since $Z_i-Z_{i+1}=Q_i\sin\theta_i\tan(\theta_{i+1}-\theta_i)$. At fixed $z$ the strip half-widths decrease then increase, with ties allowed. The two smallest entries can be chosen adjacent. First pair contact for $B$ therefore needs only adjacent pairs.
+
+
+### Continuous angular bounds
+
+The routine `half_turn_proof` uses equatorial radius one. List angles towards the north pole as $p=\alpha_1\le\cdots\le\alpha_k$ from the equator and toward the south as $0<\beta_1\le\cdots\le\beta_{d-k}$. A term on the equator goes to the north. Use all $1\le k<d$, $d=5,6$. The angular unit is $\pi/(2G)$ with $G=32768$. Only box **endpoints** lie on the grid.
+
+In the north the normalized plane distance at angle $u$ is the product of cosines of the steps from zero through the northern list up to $u$. This includes the root at $\pi/2$. In the south it is $\cos p$ divided by the product of cosines along the path from $-p$ to the chosen angle through the southern list. Replacing $p$ by its lower bound only decreases these southern distances because $\cos p/\cos(p+\beta_1)$ increases in $p$. If $H,J$ bound the full northern and southern products to their poles from above (using the lower $p$ in the southern product), then $3HJ<\cos(p_{\rm hi})$ excludes the box by the axial depth ratio.
+
+`path` maximizes a product of cosines between fixed endpoints through interval obstacles. In index versus angle coordinates, from a current point intersect the allowed slope intervals to successive obstacles and the prescribed end. If a new lower slope exceeds the previous upper bound, go straight to the obstacle attaining that upper bound and restart. For the reverse failure use the lower bound. If no failure occurs go to the end. Each block is feasible by the slope intersection. After reaching an upper obstacle the next block has at least the preceding slope, since extrapolation of that slope respects all intervening upper bounds until the forcing lower obstacle. The reverse holds at a lower obstacle. These are precisely the one-sided derivative conditions for minimizing the convex sum of $-\log\cos$ of successive gaps. The same argument applies when a fixed northern endpoint lies below some allowed *upper* endpoints of its predecessors. The lower endpoints are ordered and the maximizing path is nondecreasing. All slope comparisons use integers.
+
+For a northern line the height bound at $y$ is $(Q-y\cos u)/\sin u$ with normalized distance $Q$. With the preceding angle $v$ and distance $Q'$ fixed it is
+$$
+ Q'\sin v+(Q'\cos v-y)\cot u .
+$$
+Its maximum occurs at one endpoint of the interval for $u$. Bound $Q$ there by `path`. When the lower endpoint is zero omit that line from the upper test. Each candidate bound is a maximum of two affine functions of $y$. Over a mesh interval use the same candidate at both endpoints, so its chord bounds $a$ from above. The cap is always available.
+
+For a southern angle $u$ put $q=\tan u$ and $A(q)=Q/\cos u$. Fix a trial angle $v$ in this interval. Let $Q_*$ be the least distance obtained at $v$ from `path`, and $\delta$ its last gap. Convexity of the sum of $-\log\cos$ and the optimality conditions at the inner obstacles give
+$$
+ \log Q\ge \log Q_*+(u-v)\tan\delta .
+$$
+Since $\cos s+\tan\delta\sin s\le \exp(s\tan\delta)$ for $|s|<\pi/2$ (use log concavity where positive), we have the affine minorant in $q$
+$$
+ A(q)\ge Q_*\frac{\cos(u-v-\delta)}{\cos\delta\,\cos u}.
+$$
+It is nondecreasing since $\sin(v+\delta)\ge0$. Each interval is divided into up to two parts. Try the midpoint of a part as $v$. Unless the lower bound at its left end is certified to be at least one, use the left end itself. In that case the true tangent there has value at least one because $Q_*\ge1$. Rounding the two lower endpoint values up to at least one is safe in either case.
+
+For $b$ the constraints for a proposed lower bound $s\ge0$ read $A-y\ge s q$. For $B$ they read $A_i+A_j-2y\ge s(q_i+q_j)$, with the equatorial neighbor represented by $A=1$ and $q=-\tan p$. It suffices to check endpoint combinations of the affine minorants, with upper bounds on the slopes on the right. Nonpositive denominators impose no constraint. At an infinite endpoint check the limiting slope, the coefficient of $q$ in the minorant. This gives lower bounds that are minima of affine functions of $y$. We may cap them at three. We also use $b\ge\sqrt{1-y^2}$ since every southern distance is at least one, and $B\ge b$. The true $b,B$ are concave minima of affine functions, so the endpoint lower bounds can be interpolated from below.
+
+### Integration, independent bounds and rounding
+
+The grid has $n=64$ and $y_i=1-(1-i/n)^2$. Substitute the endpoint chord bounds for $a,b,B$. The function
+$$
+ a^2/2+(a^3+b^3)/(3B)
+$$
+is convex for nonnegative $a,b$ and positive $B$, as is seen from the Hessian of $v^3/B$. The remaining term $-b^2/2$ exceeds its linear interpolant by at most $(b_{\rm right}-b_{\rm left})^2/8$. Add this allowance at both endpoints. On the final interval the upper bound $a_0$ at the left endpoint holds throughout, since $a$ is nonincreasing. Use the integral bound from
+$$
+ C\le a_0^2/2+a_0^3/(3\sqrt{1-y}).
+$$
+The right side is increasing, so replacing it by its average $a_0^2/2+2na_0^3/3$ is valid against every nonincreasing weight.
+
+For $d=6,k=3$ and $p$ from 192 to 6400 angular units split this range into intervals of 64 units. At each integration endpoint use an arbitrary strictly positive number $D$ and the square inequality
+$$
+ \frac{a^3}{3B}\le\frac{a^6}{6D}+\frac{D}{6B^2}.
+$$
+This bounds the endpoint contributions independently in the two sets of variables. Apply the same variance allowance on the southern side and give the last interval entirely to the northern side. Now the two covers for a given $p$ interval need only beat opposite targets at each weight node. The values in `panel` choose $D$ and the targets for efficiency, without any optimality assumption. Neither cover needs to subdivide $p$. The other cases use a joint subdivision.
+
+For a piecewise linear upper test $C_*$ write $I(t)=\int_0^1 w_t C_*$ and $J(t)=(1-t)I(t)$. Then $J''=-C_*$ within a cell $[l,r]$. If $M$ is the maximum of zero and the two cell endpoint values, $J$ is at most its endpoint chord plus $M(t-l)(r-t)/2$. After division by $1-t$, the chord uses weights proportional to $(r-t)(1-l)$ and $(t-l)(1-r)$, common to both covers. The correction is at most $M/(2n^2)$ since $\sqrt{1-l}-\sqrt{1-r}=1/n$. At each node add the larger correction from its incident cells. This checks all continuous $t$, including $t=1$ by a limit.
+
+`ray` uses the lower approximation $3.141592653589793$ to $\pi$ (within $10^{-15}$, for instance by Machin's series). It evaluates 12 further sine and cosine terms at fixed-point scale $2^{64}$. The argument error is below $2\cdot10^{-15}$. The first omitted term is below $10^{-18}$. Rounding down the squared argument and each term contributes less than $1000$ units in that scale in total. The error from one step in a term is at most three units plus the previous error times $2.5/((2j)(2j-1))$. Two units below and three above the truncated result at scale $2^{40}$ suffice. Products in `path` round up, the bounds in `upper` round up, and the lines in `lower` round down. Their coefficients are expressed in $1/S$ units with $S=2^{21}$, using $1-y$ as abscissa. Taking a smaller nonnegative slope in the lower bounds preserves their validity.
+
+The array operations use signed 64-bit integers. Line coefficients are bounded by $2^{39}$ and multiplied by at most $n^2$. Height bounds are at most $S$ in the north and $3S$ in the south. The integer for $D$ is at most $S/2$, so $D_{\rm int} S^2\le2^{62}$. Products of powers are divided by $S$ between steps. Extremely large separated terms force a further subdivision. The endpoint bounds passed to `weighted` have absolute value at most $128S$. The largest weighted sums are bounded by $6n^4(128S)$, well within the signed range. For cell width $h/n^2$ with $1-y_i=j^2/n^2$, the contribution to $\int(1-y)C_*(y)\,dy$ is
+$$
+ h[(3j^2-h)L+(3j^2-2h)R]/(6n^4)
+$$
+using its two endpoint values $L,R$. The program combines the suffix sums of these quantities with the prefix sums of the unweighted integrals and rounds up.
+
+The separated covers account for 109,822 tests. The other splits and the complementary ranges account for 9,247 and 8,739 tests. The verifier rejects any unclosed box. All coordinates and all weights in the stated ranges are covered by inequalities, including those between grid points.
+
+Consequently any monostable solid with a half-turn has at least seven nonaxial pairs. The rational example attains this bound. For orders three through six the preceding finite angular bounds are stronger. For order at least seven the cosine product requires at least four distinct nonroot profile terms, each requiring an entire face orbit. Every nonidentity rotation preserving a bounded full-dimensional polyhedron has finite order since it permutes finitely many spanning vertices. Thus the same minimum fifteen holds when **any** nonidentity rotation is required. A hypothetical thirteen-face example could still have a mirror plane. Two different mirror planes would give a nonidentity rotation since both contain the centroid.
 
 ## Exact solids
 
