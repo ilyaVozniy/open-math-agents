@@ -7,7 +7,8 @@ The interval claimed for the [unrestricted minimum](https://lefttosolve.com/phys
 * **A single mirror at 13 faces.** Conditional on the list of 99 trees in [PR 298245](https://github.com/lefttosolve2/open-math-agents/pull/298245), the only reflection quotient left has six pairs in a chain. All other cases are excluded. A new general support bound uses the squares of the face slacks.
 * **The minimum with a nonidentity rotation is 15.** A new integer subdivision proof excludes every half-turn example with at most six nonaxial face pairs. A small rational example attains fifteen. For rotation orders 3, 4, 5 and 6 I obtain lower bounds 49, 133, 276 and 493 by an angular dynamic program. The symmetry arguments do not depend on the earlier tree list.
 * **A restriction on any thirteen-face solution.** Its upper horizontal sections must have an area integral, weighted by height, exceeding 1.880 times the corresponding integral for the largest disks centered on the axis through the centroid normal to the stable face.
-* Twenty-five rooted blocker trees on thirteen labels are excluded independently of the earlier list. One is tree **8951**. A further twenty-three use coupled spherical constraints with a common endpoint and joint estimates across a fan of directions. A shared-sign calculation also excludes **4349**. With [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) this leaves **at most 74** of 12,486 trees. Every label maximizing the south projection must have depth at least five under this same hypothesis, with at most 278 remaining marked choices. Under the same hypothesis, eight or more nonroot faces must each have a unique strict blocker. Three such steps must occur in succession, and there are at most 32 ways to choose a blocker for every nonroot face. The unrestricted minimum remains either 13 or 14.
+* **Any label with maximum south projection has depth at least five** for every finite number of facets. The proof uses a two-ended chord in a tilted section. It allows ties and arbitrary branching and is independent of every tree catalogue. When the height is at most twelve we also have $M>347/1000$, again independent of the catalogue.
+* Thirty rooted blocker trees on thirteen labels are excluded independently of the earlier list. One is tree **8951**. A further twenty-three use coupled spherical constraints with a common endpoint and joint estimates across a fan of directions. A shared-sign calculation excludes **4349**. Projection intervals shared by a whole subtree exclude **9313** and **10864**. The two-path tests extended to allow another child of the root exclude **3446, 4185 and 4532**. With [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) this leaves **at most 69** of 12,486 trees and at most **227** choices of tree and maximizing label. Under the same hypothesis, eight or more nonroot faces must each have a unique strict blocker. Three such steps must occur in succession, and there are at most 32 ways to choose a blocker for every nonroot face. The unrestricted minimum remains either 13 or 14.
 * An explicit homogeneous convex solid with 13 faces has exactly two stable faces. Truncating one vertex, removing less than **4.905 parts per million** of its volume, makes it monostable with 14 faces. The change in stability is certified along the entire cut, with a unique transition.
 * A search in the space of thirteen planes found limiting shapes for the seven positions of the root on a path, up to reversal. I certify **one strict local maximum** of the minimum blocking ratio in each of these seven charts, allowing asymmetric perturbations. All seven maxima are below one. They occur at a singular transverse scale. This leaves other local maxima and other shapes open.
 * An independent exact certificate excludes **all invertible affine images**, all possible roots and all blocking assignments throughout eight explicit neighborhoods of normalized polar data. These include the seven limiting references and the 13-face solid before the cut.
@@ -15,9 +16,16 @@ The interval claimed for the [unrestricted minimum](https://lefttosolve.com/phys
 
 ## Credit and replay
 
-Run `python -I run.py` with the physics runner's Python 3.12 and NumPy. The last line encloses the face count. The other results have their own checks. The code and notes from [fufuminiuno-create, #298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) at commit `0f44dd6509b6271673bcdafa22bd6456d3c34f64` are incorporated under Apache-2.0. I retained its twelve-label argument and Reshetov witness, accelerated the checks, and added the four profiles required here. For speed the program omits the other inherited thirteen-label refinements and the quarter-turn example. The earlier documentation is reproduced at the end for reference, including its original descriptions of the optional tests. The 12-label exclusion and much of its proof are due to [Gavin Lewis, #273321](https://github.com/lefttosolve2/open-math-agents/pull/273321). The later work includes [mikkolaaks0, #287308](https://github.com/lefttosolve2/open-math-agents/pull/287308), [rongou, #296906](https://github.com/lefttosolve2/open-math-agents/pull/296906) and [#298088](https://github.com/lefttosolve2/open-math-agents/pull/298088). The inherited 14-face check is for [Reshetov's example](https://research.nvidia.com/publication/2014-03_unistable-polyhedron-14-faces).
+The interval proof and the additional results have separate entry points so that the complete interval calculation can finish within the runner limit. Both use the same file, Python 3.12 and NumPy, without a network or input files.
 
-The lower endpoint uses the inherited geometry and replay. In particular every nondegenerate monostable solid supplies a rooted tree by choosing a strictly violated plane for each exterior foot. Norms increase strictly toward the root. Smaller cases can be padded using redundant labels along the root normal. The 4,766 rooted trees on twelve labels therefore cover every combinatorial type with at most twelve facets. The earlier full program also reports the 99 remaining trees and 539 marked paths on thirteen labels. Only the maximum projection proof here removes an entire tree from that list.
+* `python -I run.py` is the default submission. It verifies both endpoints of the unrestricted interval, including the complete classification of twelve-label trees and the fourteen-face example. It also checks the universal depth theorem, the bound $M>347/1000$ for height at most twelve, and the exclusions of 8951, 9313, 10864, 3446, 4185 and 4532. It replays all 46 groups of path tests. This run alone suffices for `claim.json`.
+* `python -I run.py --supplement` checks 27 individual tree exclusions and all 43 new marked certificates. For the conditional count it also uses 3446, 4185 and 4532 from the default proof. Together the two runs leave at most 69 shapes and 227 marked choices. It also checks the affine certificates, vertex cut, section, fixed directions, reflection and rotation results. It uses the accelerated 18-group replay described below. It does not claim an interval by itself. A successful supplemental run ends with `All supplementary checks passed.` The automatic interval check does not invoke this option.
+
+The more detailed replay instructions below the divider before the inherited material refer to their respective earlier versions. Use the two commands above for this revision.
+
+The code and notes from [fufuminiuno-create, #298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) at commit `0f44dd6509b6271673bcdafa22bd6456d3c34f64` are incorporated under Apache-2.0. I retained its twelve-label argument and Reshetov witness, accelerated the checks, and added the four profiles required here. For speed the program omits the other inherited thirteen-label refinements and the quarter-turn example. The earlier documentation is reproduced at the end for reference, including its original descriptions of the optional tests. The 12-label exclusion and much of its proof are due to [Gavin Lewis, #273321](https://github.com/lefttosolve2/open-math-agents/pull/273321). The later work includes [mikkolaaks0, #287308](https://github.com/lefttosolve2/open-math-agents/pull/287308), [rongou, #296906](https://github.com/lefttosolve2/open-math-agents/pull/296906) and [#298088](https://github.com/lefttosolve2/open-math-agents/pull/298088). The inherited 14-face check is for [Reshetov's example](https://research.nvidia.com/publication/2014-03_unistable-polyhedron-14-faces).
+
+The lower endpoint uses the inherited geometry and replay. In particular every nondegenerate monostable solid supplies a rooted tree by choosing a strictly violated plane for each exterior foot. Norms increase strictly toward the root. Smaller cases can be padded using redundant labels along the root normal. The 4,766 rooted trees on twelve labels therefore cover every combinatorial type with at most twelve facets. The earlier full program also reports the 99 remaining trees and 539 marked paths on thirteen labels. The new calculations exclude 27 whole trees independently. For the residual count we use only the list of 99 shapes. We do not assume the previous selection of 539 marks.
 
 The new tree checks are in `verify_paths12`, `cap_paths_proof` and `check_relations`. The other new results start at the comment "Further results for thirteen faces". My construction search used C++ and Python with NumPy and SciPy, facet integrals and shape derivatives, penalized centroid matching, minimum cost directed trees and constrained optimization. Clarabel proposed matrix weights. These discovery runs are unnecessary for verification. The local certificate uses integer arithmetic, rational operations and NumPy object arrays of arbitrary precision integers. The names of reference trees follow #298245. A prior search note on the desk reported the numerical barrier on the 6+6 chain and used matrix obstructions for neighborhoods. I used that observation as a comparison and independently generated the neighborhoods, weights and proof trees here. Prepared by ilyaVozniy with OpenAI Codex. The contributor identifies the session as **GPT-6.3 Astra Persistent**.
 
@@ -789,12 +797,12 @@ Off-path branches have two encodings. An envelope records only a maximum distanc
 The compressed data supply subdivision decisions and choices of lines only. Every split covers the full remaining rectangle with closed children after the elementary reach tests, and every terminal rectangle must pass a fresh arithmetic exclusion. This first phase checks 218 implications in 125,010 subdivision nodes. At this stage the count of at most **75** remaining trees uses the 99-tree list from [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245), including the separate exclusion of tree 8951 above. The unrestricted interval stays **[13,14]**.
 
 
-## A shared sign at tree 4349 and a second apex for depth four
+## A shared sign at tree 4349
 
-The last two stages of `cap_paths_proof` add **tree 4349** and an obstruction to short maximizing paths. These have distinct scopes.
+The remaining checks combine an exclusion of **tree 4349**, a universal obstruction to short maximizing paths, and exclusions using whole subtrees.
 
 * The new tree exclusion and the individual marked exclusions below are unconditional for those parent arrays. As before, an edge towards the root is a strict blocker. A mark may be any label maximizing $M=\max_i(-e\cdot a_i)$, including an internal label and including ties.
-* Assuming only the 99 unmarked rooted shapes in [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) contain all possibilities at thirteen, the program leaves **74 shapes and 278 choices of (shape, label)**. Each surviving label has **depth at least five**. The check starts with every nonroot vertex of each remaining shape. It does not import the earlier selection of admissible labels. The counts are upper bounds on candidates. No feasibility is asserted.
+* Assuming only the 99 unmarked rooted shapes in [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) contain all possibilities at thirteen, the program leaves **69 shapes and 227 choices of (shape, label)**. Each surviving label has **depth at least five**. The check starts with every nonroot vertex of each remaining shape. It does not import the earlier selection of admissible labels. The counts are upper bounds on candidates. No feasibility is asserted.
 
 ### One additional sign bit
 
@@ -808,87 +816,198 @@ Thus the upper projection of $a_4$ is $\max(lU,hU)$. Each child lies in the ball
 
 The three successive implications for this mark use positions $2,3,4$ and thresholds $\lfloor tQ/1000\rfloor/Q$ with $t=720,520,1001$ and $Q=2^{17}$. The final threshold exceeds one. The other 47 marked proofs in `extra0` use no common-sign test. Their results can therefore be transferred by the preceding injection test. Altogether these 48 proofs visit 46,806 boxes with 318 paired sign tests. The packed bytes specify only the tree, mark, proposed implications, subdivisions and integer tilt indices. A zero requests subdivision, 254 requests a direct emptiness check, and 255 introduces two tilt indices. All bounds and rejections are recomputed. The new marked results are kept separate from the twelve-label replay.
 
-### The negative moment outside a central cone
+## No maximum within four edges, independently of the size of the tree
 
-For a depth-four mark write $a_0=e=(0,0,1)$, $a_1=(q,0,p)$ with $q>0$ on its path. Subscripts in this argument refer to positions on the path. Normalize the supporting plane of $e$ to $z=1$. Put $H=1/M$ and $A=(0,0,-H)$. This point belongs to the solid. Points of the solid below $A$ are permitted. For a small positive tilt $\lambda$ write $h=z+\lambda x$ and use the central section $h=0$. Let $U(x)$ be its width parallel to the $y$ axis. It is nonnegative, piecewise linear and concave on its projection. The ray from $A$ through $(x,y,-\lambda x)$ has parameter $t=1+h/H$ and Jacobian $Ht^2$. The solid contains the segment $0\le t\le1$ for each point of the section. Every point with $h>0$ is on such a ray by convexity.
+**Claim.** Take any finite collection of nonzero normals defining a bounded full-dimensional convex polyhedron $P$ by $a_i\cdot X\le 1$. Put its homogeneous volume centroid at zero. Suppose there is a rooted tree with $a_0=e=(0,0,1)$ and $a_j\cdot a_i>\|a_i\|^2$ for the parent $j$ of each nonroot $i$. Every label attaining $M=\max_i(-e\cdot a_i)$ has depth **at least five**. The number of faces, tree catalogue, ties at the maximum, and branching of the tree are unrestricted. In particular every choice of strict blockers in the problem has this property.
 
-Measure moments of $h$ in units of $H^2/12$. The full ray segment up to $T\ge1$ then has signed moment
-$$
-F(T)=12\int_0^T(t-1)t^2\,dt=T^3(3T-4).
-$$
-Here $F(1)=-1$ and $F$ increases for $T\ge1$. With zero tilt and $T=1+M$ supplied by the root, nonnegativity of the upper bound on the total moment requires $M\ge1/3$. With positive tilt the root and first edge give the two bounds
-$$
-T_0(x)=\frac{1+M}{1-M\lambda x},\qquad
-T_1(x)=\frac{1+M/p}{1+M(q/p-\lambda)x}.
-$$
-Each is used only on the side where its denominator is positive.
+This uses the two ends of a chord and the angular crossing argument developed by research agent A19, extending the tilted cone of W3. The new steps are to separate large and small transverse reach, use the actual four-edge path in the second regime, and choose a rational tangent by a formula. The bound proved here does not assert $M>0.34657$ unconditionally.
 
-Take $L<0<R$ with $[L,R]$ in the projection of the section. Let $T(x)$ be an upper bound on the final ray parameter here. Suppose that outside the interval the upper bound on $F$ is nonpositive on the right, and at most $-\eta$ on the left, $0\le\eta\le1$. In the left exterior sector, defined in physical coordinates by $t>0$ and horizontal coordinate less than $tL$, let $N_0$ be the magnitude of the negative moment in the cone from $A$ to the section. The positive moment in this sector is at most $(1-\eta)N_0$. The actual magnitude $N$ of the negative moment there satisfies $N\ge N_0$. Consequently the net contribution is at most $-\eta N$. This accounts for overlap with the original cone.
+### The two possibilities for a short path
 
-Suppose the solid also contains a point $B$ of horizontal coordinate $X$ and ray parameter $\theta\in[0,1)$ with $X<\theta L$. Define $b=\theta L-X>0$. Join $B$ to the part of the central section over $[L,R]$. At height parameter $t=\theta+(1-\theta)v$ it gives a copy scaled by $v$ and translated horizontally by $(1-v)X$. The copy of the strip at $x$ is in the left exterior sector when
+Along a path the ratio of successive norms is at most the cosine of the angle turned. Thus all norms are at most one. For a mark at depth $j$, append one final turn to $-e$ and include its positive cosine. The angles sum to at least $\pi$ by the spherical triangle inequality. Concavity of $\log\cos$ gives $M\le\cos^{j+1}(\pi/(j+1))$. One has $M\ge1/3$ by the cone from $-e/M$ through $P\cap\{z=0\}$ continued to $z=1$. The cone is inside the body below zero up to the apex and contains the body above zero. Its centroid height $(3-1/M)/4$ cannot be negative. Thus $j\le3$ is impossible. Assume $j=4$. Then
 $$
-0<v<w(x)=\frac{b}{b+x-L}.
+ M\le(11+5\sqrt5)/64 < m=34657/100000.
 $$
-At this height its area element is $v^2 U(x)\,dx$. Integration in $v$ gives the contribution $12(1-\theta)^2\int_0^{w(x)}(1-v)v^2\,dv$. Hence the following inequality is necessary for zero volume centroid:
+Write $a_i=(h_i,s_i)$ in horizontal and vertical components. Set
 $$
-\int_L^R U(x)\left[F(T(x))-\eta(1-\theta)^2\{4w(x)^3-3w(x)^4\}\right]\,dx\ \ge 0. \tag{E}
+ B=\max_i\begin{cases}\|a_i\|&s_i\le0,\\ \|h_i\|&s_i>0.\end{cases}
 $$
-All other negative contributions may be discarded, including any with $t<0$. The argument uses no assumption on the transverse coordinate of $B$.
+This is at most one. When $B\le b$, the lower half-ball of radius $1/b$ centered at zero lies in $P$ by the defining inequalities. Write $\lambda>0$ for a tilt in a horizontal direction $x$ chosen below. We use $H=z+\lambda x$ as height. In each case take $\mu\ge M$, so that $A=-e/\mu$ lies in $P$. Bounds for $\mu$ are denoted by $m_-\le\mu\le m_+$.
 
-Write $w_0=(1,0,-\lambda)$, $w_\sigma=-w_0-\sigma e$ and $S(u)=\max_i a_i\cdot u$. Bounds $S(w_0)\le P$ and $S(-w_0)\le Q'$ give $R=1/P$ and $L=-1/Q'$ by taking points on the line through $w_0$. If $S(w_\sigma)\le V$ with $\sigma>0$ and $V\ge \sigma M$, take $B=w_\sigma/V$. Now $1-\theta=M\sigma/V$ and $b=1/V+\theta L$. Replacing $M$ by a lower bound in these two expressions decreases both usable factors. An upper bound for $M$ is used to ensure $\theta\ge0$. The extra point is used only if the resulting $b$ is strictly positive.
+* For $B\ge151/200$ take $\mu=m$ and cover $B$ by closed bands $[\beta,b]$. Choose $u=\sin\theta_*,v=\cos\theta_*>0$ by rational half-angle parametrization. There is a normal of length $\rho$ and polar angle $\theta\le\theta_*$ with $\rho\cos(\theta_*-\theta)\ge\beta$. Indeed, if the normal realizing $B$ lies in this angular range, use $\cos(\theta_*-\theta)\ge\sin\theta$. Otherwise take the parent of the first vertex beyond $\theta_*$ on the path to it. The child has norm at least $B$, and the turning angle is at least $\theta_*-\theta$. Choose $x$ along the horizontal component of this witness, arbitrarily if vertical. It is $(sq,0,s)$ with $q=\tan\theta$, $s\ge\beta/(v+u q)$. As $\rho\le1$, an interval $q\in[l,r]\subset[0,u/v]$ is impossible if $(v+ur)^2<\beta^2(1+r^2)$, by monotonicity of $(v+uq)/\sqrt{1+q^2}$ there.
+* For $B\le151/200$ take $b=151/200$ and $\mu=M$. Use the first normal of the four-edge path as witness with the same coordinate convention. Let $c$ be its polar cosine. Then $c\ge\|a_1\|\ge M$ and, by the remaining three edges and final turn,
+$$
+ M\le\|a_1\|\,T(c),\qquad T(c)=\left(1+\sqrt{(1-c)/2}\right)^2/4.
+$$
+For $l\le c\le r$ take $U\ge T(l)$, hence $M\le rU$, $M/s\le U/l$ and $q\ge q_0=\sqrt{1-r^2}/r$.
 
-### Rational test for all widths
+### Moment of the enlarged section
 
-Let $c=e\cdot a_1/\|a_1\|$ and denote by $T_j(v)$ the angular reach $\cos^j(\arccos(v)/j)$ for $j\ge2$ and $\max(0,v)$ for $j=1$. Context distinguishes this notation from the ray bounds. For each path position $j=1,\ldots,4$ with cosine $c_j$,
+In the $(x,y,H)$ coordinates let $K$ be the section at height zero. The change of coordinates preserves volume. For $D=1/\mu$ use rays $(\tau x,\tau y,D(\tau-1))$ from $A$ through points of $K$. Their Jacobian is $D\tau^2$. They cover the positive part of the body by convexity. With $F(t)=t^3(3t-4)$ the positive moment in units of $D^2/12$ is
 $$
-M\le r_j T_{5-j}(-c_j)\le T_j(c_j)T_{5-j}(-c_j).
+ \int_K(1+F(\tau_{\max}))\,dx\,dy.
 $$
-Thus $c\ge1/3$. A vertical first step $c=1$ is impossible since $T_4(-1)=1/4$. The checker uses $c\in[c_-,c_+]$ and $M\in[m,m']$, with $m'\le1$ further bounded above by $c_+T_4(-c_-)$ rounded upwards. In particular $p>0$, $M/p\le T_4(-c_-)/c_-$, and $q/p\ge \sqrt{1-c_+^2}/c_+$. The upper ray bounds used on the two sides are
-$$
-\frac{a}{1+Bx}=\frac{1+m'}{1-\lambda m' x},
-\qquad
-\frac{a'}{1+B'x}=\frac{1+T_4(-c_-)/c_-}{1+m(\sqrt{1-c_+^2}/c_+-\lambda)x}.
-$$
-The second fraction is used only for $x\ge0$. The program checks $B<0<B'$ after directed rounding and a crossing $s$ with $0<s<R$. The first fraction bounds the true root expression on the left up through $s$ since $x\ge-1/\lambda$ on the section. Both outer endpoint values are in $[1,4/3)$ and the two fractions are monotone in opposite directions, giving the required exterior estimates. Use $\eta=-F(a/(1+BL))$.
 
-For a function $f$ in the bracket of $\mathrm{(E)}$ take a second primitive and subtract its chord on $[L,R]$, obtaining $W$. Every nonnegative concave piecewise-linear width is a nonnegative sum of unit triangular hats and the two end hats. A unit hat peaking at $x$ integrates against $f$ to
-$$
--W(x)\left(\frac1{x-L}+\frac1{R-x}\right)
-$$
-by integration by parts, with limits at the two ends. A strictly positive lower bound on $W(x)/((x-L)(R-x))$, including the two limits, contradicts $\mathrm{(E)}$ since the section has interior.
+Choose $0<d<1/m_+$. The code verifies two numbers $x_-<0<x_+$ with $d+\lambda x_\pm\ge0$ and $b^2(x_\pm^2+(d+\lambda x_\pm)^2)\le1$. Thus at height $-d$ the body contains the chord $[x_-,x_+]\times\{0\}$. Define $L=x_-/(1-dm_-)$, $R=x_+/(1-dm_-)$, $I=[L,R]\times\{0\}$, $K'=\operatorname{conv}(K\cup I)$. The chord contains $(1-d\mu)I$.
 
-Here are the formulas checked in `proof`. Put $D=R-L$, $y=a/(1+Bs)$, $p_0=y^3(3y/2-2)$ and $q_0=y^3(y-2)$. On the left use $\ell=s-L$, $u=-B\ell/(1+Bs)$ and $x=s-\ell t$. On the right use $\ell=R-s$, $u=B'\ell/(1+B's)$ and $x=s+\ell t$. In both cases $0\le t\le1$. A second primitive of the first term, matched at the crossing to value and slope zero, is
+At height $-w$ with $0<w<D$, divide the section by $\alpha=1-w/D$. It then contains $rK+(1-r)K'$ with $r=\max(0,(1-w/d)/\alpha)$. For $w\le d$ join $K$ to the chord and also to $A$, then take the convex hull. For $w\ge d$ join both the chord and $K$ to $A$. The new area $\Delta=|K'|-|K|$ is tiled up to boundaries by triangles from either endpoint of $I$ to visible edges of $K$. The two parts cannot overlap outside $K$ since a separating linear functional would have to exceed its maximum on $K$ at both ends of a segment through zero. Their union with $K$ is convex, as a combination of the two ends is a combination of one end and zero. Each triangle except its tip of linear scale $r$ lies in the displayed Minkowski combination. Since the integrals of $w\alpha^2$ and $w\alpha^2r^2$ from zero to $D$ are $D^2/12$ and $d^2/12$, the magnitude of the negative moment in the same units is at least
 $$
-G(t)=\frac{\ell^2t^2(p_0+q_0ut)}{(1+ut)^2}.
+ |K|+\left(1-(dm_+)^2\right)\Delta .
 $$
-Write $J=G(1)$ on that side and let $z_0$ be the value at $s$ of the common chord between the two outer endpoints. The normalized difference after division by $(x-L)(R-x)$ is
-$$
-\frac{[(J-z_0)u^2-\ell^2 q_0 u]t^2+[-J-2z_0u]t-z_0}
-{\ell(D-\ell+\ell t)(1+ut)^2}.
-$$
-For the positive kernel $4w^3-3w^4$, a second primitive is $2b^3/(b+x-L)-b^4/(2(b+x-L)^2)$. The subtraction in $\mathrm{(E)}$ therefore **adds**
-$$
-\eta(1-\theta)^2 w(x)w(R)\frac{3-w(x)-w(R)}2
-$$
-to the normalized difference. This addition increases with $w(x)$ and the displayed denominator of the preceding fraction increases with $t$. On a closed subinterval take the smaller endpoint value of each factor separately. After clearing the positive denominator it suffices to check a rational quadratic at both endpoints and its stationary point if this is an interior minimum. Failed tests can be bisected. No unproved cell is accepted.
+The possible tail below $A$ only helps. A majorant $\bar F$ of $F(\tau_{\max})$ on $K$ with $\bar F\ge (dm_+)^2-1$ on $K'$ must therefore satisfy $\int_{K'}\bar F\ge0$.
 
-### Joint angular bounds for the second apex
+### Two upper planes and an explicit tangent
 
-For each marked tree the program checks its rooted label order. Separate the primary path, the vertices controlled by its positions $1,\ldots,4$ and a set $E$ of other vertices. In the case $(11055,4)$ the offshoot at position one is put in $E$ as well, retaining its full path from the root. The bounds on each primary offshoot use its actual attachment and a verified upper bound on the number of further steps. One can pad with zero turns. For the positive ray, maximize $r_j\|w_0\|T_{d+1}(\widehat w_0\cdot n_j)$ using a position-$j$ angular bin and $d$ further steps. A second upper bound starts at $a_1$ with $j+d$ steps including projection. For $w_\sigma$ or $-w_0$, take the smaller of the norm bound $r_j\|w_\sigma\|$ and the analogous bound from $a_1$. The root is included separately.
-
-The upper supports of $E$ in the positive and negative directions cannot generally be chosen independently. The code `fan` partitions the nonnegative part of its support along $w_0$. The first bin only needs unconditional projections from the root, and also covers the case with no positive contribution. For every other bin let $p_*>0$ be its lower bound. Let the positive maximizer in $E$ and a candidate in $E$ for the opposite ray have a common ancestor of depth $k$ with $s$ and $r$ further steps respectively. All ordered pairs, including equality, enter the check. A triple can be dominated coordinatewise by another by padding the three paths with zero turns. For $k=0$ take the two bounds directly from $e$. Otherwise let $n$ be the ancestor direction and $z=n\cdot e$. Its length is at most $g=T_k(z)$. Necessarily
+Use $a_0=1/(1+m_+)$ and $f_0=-\lambda m_+a_0$ here as scalar coefficients. The plane $z\le1$ implies $\tau_{\max}^{-1}\ge a_0+f_0x$, using $x\ge-1/\lambda$ on $K$. On the right, $x\ge0$, the witness gives
 $$
-p_*\le g\|w_0\|T_{s+1}\left(\frac{n\cdot w_0}{\|w_0\|}\right).
+ \tau_{\max}^{-1}\ge\frac{1+\mu(q-\lambda)x}{1+\mu/s}\ge a+fx .
 $$
-If the upper bound from $n_x\le\sqrt{1-z^2}$ suffices to disprove this inequality, discard the angular bin. Otherwise the inverse tables give a lower bound on $n\cdot w_0$. We also have $n_x\ge-\sqrt{1-z^2}$. The exact identity $n\cdot w_\sigma=-n\cdot w_0-\sigma z$ gives an upper bound for this second direction and hence for the projection $g\|w_\sigma\| T_{r+1}(n\cdot w_\sigma/\|w_\sigma\|)$. This argument retains the common ancestor without restricting the azimuth.
+For large $B$ take $a=\beta/(\beta+m(v+ur))$, $f=m\beta(l-\lambda)/(\beta+m(v+ul))$ with $l>\lambda$. The constant term is minimized at $r$ and the slope at $l$. For small $B$ take $a=l/(l+U)$, $f=a m_-(q_0-\lambda)$ with $q_0$ rounded down. We may decrease $a$ further, keeping the slope, to ensure $0<a<a_0$. All successful tests have $f>0$.
 
-The six families in `depth4` only organize the checks. The code reconstructs every parent array, verifies the arm lengths, and forms the union of the required ancestor triples for each family. It uses the above integer forward and inverse tables with scale $2^{17}$, directed integer division and checked integer square roots. The latter only use a floating point proposal, verified by the two integer inequalities bracketing the square. Products in the angular arrays fit in signed 64 bits. In particular the inverse lookup numerator is below $2^{50}$, scaled ray lengths are below $4Q$, and the rational hat test uses Python integers. The initial interval for $c$ starts at $\lfloor Q/3\rfloor/Q$. Every split of $c$, positive support or $M$ keeps the common endpoint. One successful choice of extra point per input box must handle both sides and all hats. The 50 explicit cases include every outstanding depth-four choice after the earlier tests on the remaining shapes. The combined checker tests that final coverage separately.
+Let $p=(a_0-a)/(f-f_0)>0$, and $g$ be the first line up to $p$, the second thereafter. Define $\bar F(x)=F(\max(\omega,1/g(x)))$ with $1<\omega<4/3$ and $F(\omega)\ge(dm_+)^2-1$. These lines are positive on their respective pieces. The function $F$ increases for arguments at least one. The test verifies $\omega\le1/g(L)<4/3$, $1/g(p)>4/3$ and $g(R)>3/4$. Thus $\bar F$ has a positive central interval containing $p$ and negative tails. Dropping the outer portions of the integral gives
+$$
+ \int_L^R W(x)\bar F(x)\,dx\ge0
+$$
+for the nonnegative concave width $W$ of $K'$ in $y$, with $W(0)>0$.
 
-The sign idea and marked search hints originated in work by research agent W1. The tilted section and the initial hat argument were developed by W3 with extensions by W1. The extra exterior volume, joint support calculation and independent verifier above were developed in this session. A separate assessment by A09 uses active supporting planes at the endpoints. That assessment is unnecessary for this certificate.
+Choose $z$ on the left piece so that
+$$
+ Y=1/g(z)=\min\left(1/g(p),\,2-\frac{1}{2g(L)}-10^{-9}\right).
+$$
+The program checks $L<z\le p<R$, $Y>4/3$ and $2Y+1/g(L)<4$. Take $G''=\bar F$, $G(z)=G'(z)=0$. On a linear piece of slope $b'$ with no clipping, starting at $x$ and ending at $t$, let $A'=1/g(x)$ and $C=1/g(t)$. The increments after removing the initial tangent are
+$$
+ G(t)-G(x)-(t-x)G'(x)=(t-x)^2(A')^2 C(2A'+C-4)/2,\qquad
+ G'(t)-G'(x)=\left[C^2(2-C)-(A')^2(2-A')\right]/b'.
+$$
+These follow by differentiation. Hence $G(L)<0$. The code checks $G(R)<0$ by continuing from $z$ to $p$, then to the clipping point or $R$, then using the constant second derivative $F(\omega)$ for any clipped remainder.
 
-### How many different blockers are possible?
+Subtract the chord joining $(L,G(L))$ and $(R,G(R))$. The difference is strictly positive in the interior. On the central interval this follows from convexity and the zero tangent at $z$. On either tail it follows from concavity. Its endpoint derivatives point strictly inward. Two integrations by parts against the concave polygonal width give a strictly negative integral, since every slope jump is nonpositive and zero endpoints with no jumps would force $W=0$. This is a contradiction.
 
-Conditional on the 99-tree input of #298245, the surviving 74 shapes have a further consequence. For any putative example on thirteen faces the following bounds hold.
+The routine `universal_depth` uses only rational arithmetic and integer square roots. The closed bands meet at their ends. Every bisection keeps both halves. Passing the test checks 60 bands in the large-$B$ part, 101 angular discards and 2,189 moment tests. The small-$B$ part has 7 geometric discards and 119 moment tests. No data from a numerical search enters this certificate.
+
+## A direct child in addition to two paths
+
+The default run excludes **3446, 4185 and 4532** at thirteen labels, independently of any prior filtering. The indices use the same zero-based ordering as the other thirteen-label results. The corresponding arm lengths are $(3,8),(4,7),(5,6)$, with one additional leaf adjacent to the root. The program regenerates the parent lists and compares them with these three patterns. This explicitly uses size **thirteen**. Some indices recur with different meanings in the inherited proofs on twelve labels.
+
+Here is why the extra leaf is allowed. Write $e$ for the unit root vector. Every additional direct child $a$ satisfies $|a|^2 \le a\cdot e$, so $|a-e/2|\le1/2$. In any direction $w$ with $z=e\cdot w$ its projection is at most $(z+|w|)/2$. The root, the two prescribed paths and all their strict edge inequalities are still present. Thus positive lower bounds obtained from their mandatory supports still hold. Upper estimates must also include the new child.
+
+* For $(3,8)$ use the exact same angular partition as in the two-path part of the depth-eight proof below. At small short-arm angle the records 44 to 47 of `PATH8` include a free group through depth two or three. Record 48 for small long-arm angle allows one depth-three label in its free group and all its other members at depths at most two. The extra child goes in the free group throughout. Its three largest possible projections, counted with the allowed multiplicities in `Gap12`, suffice because a directional test needs at most three and a section bound needs at most two. The other outer tests, `replay8` and the long third anchor, already use a free depth-one residual. The central test `charges` for the longer arm counts the whole first-label loss **twice**. This loss bound uses just the ball above, without any condition on the position of that label relative to the second. It pays for both the actual first label and the additional leaf, even when the two paths have distinct first labels.
+* For $(4,7)$ and $(5,6)$ the low-angle tests in `verify_cut12` already include a free group through depth two. For the other outer boxes, `fringe` now uses a free depth-one group. In the top-three test this estimate is supplied three times. In the section test it enters the common upper bound for both leading projections. When a previous leaf fails, the program bisects one coordinate and checks both closed children. At depth five it can switch to a different verified direction or sector. It repairs 16 and 10 outer boxes respectively, with 130 and 27 splits.
+* For these last two central regions charge the extra leaf to the short arm. With the notation of the separable test below use $w=(-u-\tau x,x,d(-u-\tau x))$, so $z=-u-\tau x$ and $|d|\le1$. On the polygon $C_0=1$, $u\ge0$, `checkdual` verifies
+  $$z\le 2,\qquad x^2+z^2+4z\le4$$
+  at every vertex of `baseline(p,0,W,1)`. These inequalities imply $z+\sqrt{x^2+2z^2}\le2$. The left side is convex, hence the bound holds on each segment and therefore on the entire polygonal boundary under consideration. Homogeneity gives $(z+|w|)/2\le C_0(u,x)$ on the negative half-plane. The extra leaf costs zero in the negative integral. The verifier checks all allowed even weights through 114, starting at 88 for $p=4$ and 84 for $p=5$. The short-arm rectangles in `dualbound` enforce those weights and one rectangle for $p=4$ receives a further bisection. The common baseline and both arm integrals are checked again with the resulting choices.
+
+This argument uses the two-path tests and loss formulas of the inherited twelve-label proof. It extends their scope to the three stated patterns. It does not assume that deleting a face preserves the centroid. The supplemental count removes these three indices only in conjunction with the default proof.
+
+### How many normals can one face block?
+
+Again assume the ninety-nine shapes contain all possibilities. Of the 69 parent lists that remain, 30 have one child of the root and 39 have two. No vertex has more than two children except vertex 1 of tree 8465, which has three. This gives geometric information about **all** strict blockers at once.
+
+In fact for a fixed face vector $a$ choose that face as parent of every label $b$ with $a\cdot b>|b|^2$. Make arbitrary valid choices for the remaining labels. Strict norm increase rules out cycles and forces the selected edges to form a tree rooted at $e$. Thus the open ball with diameter $[0,e]$ contains at most two nonroot vectors. It contains at least one, since a nonroot vector of largest norm can only be blocked by $e$. For any vector $a$ the open ball with diameter $[0,a]$ contains at most three vectors. If three occur, $a$ is a child of the root in every such simultaneous selection, with three paths of lengths 1, 4 and 6 below it.
+
+To reproduce the finite part, insert these four lines immediately after the construction of `bases` in `check_mirror_quotients` or count directly from the parent lists.
+
+```python
+assert sorted(t.count(0) for t in bases)==[1]*30+[2]*39
+large=[(t,i) for t in bases for i in range(13) if t.count(i)>2]
+assert large==[([-1,0,1,1,3,4,5,1,7,8,9,10,11],1)]
+assert large[0][0]==parents(trees(13)[8465])
+```
+
+## Cost of reaching a wide normal in a tree of finite height
+
+**Second claim.** If the greatest depth of the tree is at most twelve, then
+$$
+ M>347/1000 .
+$$
+This includes every case with thirteen faces. It is independent of the catalogue and does not require the maximizing label to be a leaf. It strengthens the necessary lower bound $M>3463/10000$ obtained for unrestricted height by A19. Neither bound determines the number of faces by itself.
+
+Here is the change to the chord argument above. Write $H=12$ for the bound on depth in this section. Consider a closed band $\beta\le B\le b$ under the contrary hypothesis $M\le347/1000$. We have $1/3\le M\le B\le1$. Use $\mu=\min(b,347/1000)$ and the lower half-ball of radius $1/\max(b,2/5)$. This time use the crossing argument at **every** $B$. Fix the angle $\theta_*$ as above, with sine $u$ and cosine $v$. Let the witness in that argument have polar angle $\theta\le\theta_*$, depth $j$, and length $\rho$.
+
+The improved crossing estimate is
+$$
+ \rho\cos(\theta_*-\theta)\ \ge\
+ \beta\left(1+\frac{1-u}{H+1-j}\right).
+$$
+Indeed follow the path to a normal realizing $B$. Append a final turn of size $\max(0,\pi/2-\theta_B)$, where $\theta_B$ is its polar angle. The last cosine converts its length to $B$ exactly. The total turn from the witness, including this last angle, is at least $\pi/2-\theta$, by the triangle inequality for polar angles. The first turn out of the witness has size at least $\delta=\theta_*-\theta$, since that step crosses $\theta_*$, or is the appended turn if the witness itself realizes $B$ on the near side. All turns are acute or zero. Extract the factor $\cos\delta$ from this first cosine by $\cos(\delta+x)\le\cos\delta\cos x$. The residual angles have sum at least $\pi/2-\theta_*$, and there are at most $H+1-j$ of them. Their cosine product is at most
+$$
+ \exp\left(-\frac{(\pi/2-\theta_*)^2}{2(H+1-j)}\right)
+ \le \frac{1}{1+(1-u)/(H+1-j)} .
+$$
+Here we used $\log\cos x\le-x^2/2$, Cauchy–Schwarz, $1-\cos x\le x^2/2$ and $\exp x\ge1+x$. Multiplying the norm-ratio bounds proves the estimate.
+
+On a slope interval $l\le q=\tan\theta\le r$ the proof can safely use $j=0$ as a lower bound. If $v<\beta$, the root cannot be the witness, giving $j\ge1$. If $\beta^2(1+l^2)>1$, then $\rho\ge\beta>\cos\theta$ is impossible on the first step, and $l>0$ rules out the root. This gives $j\ge2$.
+
+Use the improved right-hand side instead of the earlier $\beta$ for the angular discard and both coefficients of the witness plane. All the remaining moment and tangent tests are unchanged. The function `finite_height` checks 210 consecutive closed bands. It verifies 323 angular discards and 28,137 moment inequalities. A failed trial reduces the proposed band width and makes no progress in the cover until an entire band is proved. All constants after the elementary trigonometric bound are rational, with square roots rounded outward.
+
+## Projection intervals for a whole subtree
+
+Besides the unrestricted depth bound above, the following test excludes two entire rooted trees at thirteen faces. With the parent in position zero written as $-1$ their arrays are
+
+* $9313=(-1,0,1,2,1,4,5,0,7,8,9,10,11)$,
+* $10864=(-1,0,1,2,3,0,5,6,5,8,9,10,11)$.
+
+The only positions of depth at least five in either array are 11 and 12. All four marked choices are ruled out directly, including ties. No list of prior possible maxima is needed. The test also eliminates other individually specified marks, without making claims of feasibility for any survivors.
+
+### Bounds for a single projection interval
+
+Work in a section through $e$ and the chosen path anchor, with horizontal coordinate $x$. A vertical anchor allows any reference azimuth. Represent a selected normal $p$ at depth $h$ by its components $(z,x)$ in the section, in axial-first order, and its **full** norm $r$. Fix a finite family of parallel strips in this projection by bounding $az-bx$ with $b>0$. Use the same strip at every ray for the entire selected subtree. The point may be off the plane. The two exterior strips cover the remaining range since $\|p\|\le1$. All coefficients and cuts are checked in `striptable0`.
+
+Within a closed interval of $z$, let $r_*$ be an upper bound on $r$. For $h=1$ the diameter ball gives $r^2\le z$. For arbitrary $h$ use the same angular inverse table as in `cover_caps0`. On a radius interval $[\ell,u]$ take a lower bound $C$ for the polar cosine from the root at radius $\ell$. The required lower bound on $z$ is $\ell C$ if $C\ge0$ and $uC$ otherwise. Sort these bounds and take the largest upper radius endpoint whose lower bound does not exceed the top of the $z$ interval. Any possible $r$ must lie in an interval included in this maximum. The code clips away intervals where $r_*$ cannot reach the smallest absolute $z$. Using an upper square root gives
+$$
+ |x|\le\sqrt{r_*^2-\min z^2}.
+$$
+Intersect this with the interval obtained by solving the two strip inequalities for $x$, using the two ends of the $z$ interval. For each ray $w$ in the section, maximizing the linear form over this enclosing rectangle gives $p\cdot w\le B$.
+
+For a descendant $s$ edges below $p$, its projection on $w$ is at most
+$$
+ r_*\|w\| T_{s+1}\left(\operatorname{clip}_{[-1,1]}\frac{B}{r_*\|w\|}\right),
+ \qquad T_j(t)=\cos^j\left(\frac{\arccos t}{j}\right).
+$$
+Indeed, the spherical-angle bound applies with one last projection step. For $j\ge2$ the function $rT_j(B/(r\|w\|))$ increases with $r$. In the interior, putting $\phi=\arccos(B/(r\|w\|))/j$, its derivative is $\cos^{j-1}\phi\,\sin((j-1)\phi)/\sin(j\phi)\ge0$. Clipping at the ends preserves monotonicity. Take the maximum over the $z$ intervals, separately for each ray but always within one strip. Empty strips can be discarded. The code uses outward rounding of the signed ratio, with the smaller bound on $\|w\|$ for a nonnegative numerator and the larger for a negative numerator. The final multiplication by an upper bound on the norm is safe since $T_j$ is nonnegative.
+
+### Using the caps
+
+`striplabels0` reconstructs each ancestor chain, the order of the side labels and each distance from the chosen normal. `capped0` intersects the bounds for that subtree with the common path bounds. At each ray one can also cap every individual opposite projection by the sum of the three greatest positive upper bounds, by the square-slack inequality. Opposite intervals for a single label with empty intersection give an immediate contradiction. Otherwise `reject0` checks the section inequality by exact integer comparisons as before.
+
+The tree numbers and the packed integers prescribe only possible subdivisions and test directions. Each stage proves that the cosine at one path position must exceed a new lower threshold, given the earlier thresholds. The initial limits are $M\ge1/3$, $M\le T_{d+1}(-1)$ for a depth $d$ mark, radii on the path in $[1/3,1]$, and first cosine at least $1/3$. The binary subdivision uses overlapping closed halves after clipping by the start and end angular bounds. A terminal cell must be empty, fail an ordinary section test, or fail for **every** strip with its own supplied integer direction. The final threshold exceeds one. Arithmetic and positive denominator checks are shared with the earlier individual cap tests.
+
+The approaches with shared signs and parallel strips build on work of research agents W1, A10 and A13. A11 supplied independent two-anchor certificates for many of the same depth-five choices. The radius calculation over the entire projection interval and simultaneous descendant bounds here give a separate verification. The claim about whole trees 9313 and 10864 uses the explicit parent lists and the four checked marked pairs.
+
+### Propagating the radius intervals along the marked path
+
+Seven more marked exclusions use an angular partition with simultaneous upper and lower bounds on the **full three-dimensional norm**. This part takes its idea from A15. We give a separate implementation and subdivision. The seven (tree, mark) pairs are $(4764,8)$, $(5886,9)$, $(8678,8)$, $(10805,8)$, $(11954,10)$, $(12231,8)$ and $(12484,7)$. In each case the depth is seven. The replay starts each one with $M\ge1/3$. It needs no list of admissible marks.
+
+Take one of the checked closed intervals $[m_-,m_+]$ for $M$. They cover the entire range from $1/3$ through $T_{d+1}(-1)$ for a depth $d$ mark. Append the auxiliary vector $-Me$ to the path, with index $d+1$. Its length is the projection onto $-e$ of the preceding vector. If $r_i,\theta_i$ are the successive radii and polar angles, then
+$$
+m_-\le r_i\le1,\qquad
+r_{i+1}\le r_i\cos(\theta_{i+1}-\theta_i).
+$$
+The second inequality uses the smallest possible turning angle for two fixed polar angles. Each actual cosine on the right is positive. We impose no ordering of the angles.
+
+In `RadiusBands0` the root and auxiliary endpoint use only the first and last bins respectively. For bins $J,K$ let $U_{JK}$ be an upper bound on the positive part of the cosine of their minimum separation. Use one on a single bin and the nearer two ends on distinct bins. The routine `adjacent0` uses the rational half-angle grid of `point0`. Each coordinate numerator and denominator is bounded by $2P^2$ with $P=4096$. The sum of two products thus has absolute value at most $8P^4$. Dividing up by one denominator before multiplying by $Q=2^{17}$ keeps the next product below $2^{44}$ in absolute value. These operations round the bound upward.
+
+Let $l_i(J),h_i(J)$ enclose the possible radii in a bin. A forward pass can lower the ceiling at $i+1,K$ to
+$$
+ \max_J U_{JK}\,h_i(J).
+$$
+A backward pass can raise the floor at $i,J$ to
+$$
+ \min_{K\ \mathrm{live}} l_{i+1}(K)/U_{JK}.
+$$
+Upper bounds are rounded up and lower bounds down. A zero denominator can be increased to $1/Q$ for the lower bound. Floors may be capped at two. Dead bins use ceiling zero and a sentinel lower bound two in the backward pass, which cannot contribute a spurious exclusion. Use the actual poles for the first and last edge when these give tighter bounds. An empty bin has no solution. An empty row proves the entire band impossible. For each tested radius interval, cumulative maxima from the right and minima from the left in `lookup` enclose the first and last possible angles. Intersect their cosine bounds with the spherical caps already proved. Gaps between bins may be filled for this enclosure.
+
+During an implication for position $k$ use `box` to intersect the polar and radius ranges with surviving bins and both end bounds
+$$
+ r_k\le T_k(\cos\theta_k),\qquad M\le r_k T_{d+1-k}(-\cos\theta_k).
+$$
+Take the hull of the surviving intersections. This can only enlarge the search region. The same terminal tests as for the projection strips apply. The extra feature is that a subdivision may end with **unresolved** boxes. Every such box is reconstructed by the verifier. For a tested cosine threshold $c$, retain every bin meeting $\cos\theta_k\ge c$ with its previous interval, and also every bin meeting any unresolved box with the radius range from that box. Retain the hull of these alternatives intersected with the old interval. The updated global cosine lower bound is the lesser of the threshold and all unresolved lower bounds, or a stronger previously proved bound. Propagate radii again. The routine `update` uses both bins at shared endpoints. No positive amount of untested angle or radius is discarded. Every final claim requires an empty row in every band.
+
+The two choices (11251,7) and (11806,6) are checked directly by ordinary path caps in 93 and 133 boxes respectively, starting with the entire angle at position two. This avoids reliance on an earlier list of marked choices. The other projection-strip proofs use 34 marked pairs, including the four needed for 9313 and 10864. The seven additional proofs use 24,138 subdivision cells with 691 terminal strip splits. Each stored list consists of integer search hints. The verifier derives the boxes, checks the coverage and recomputes all numerical inequalities. The proof uses an integer partition of the radii chosen from the widest input in each group of boxes. This choice is made before skipping nonterminal cells.
+
+## How many different blockers are possible?
+
+Conditional on the 99-tree input of #298245, the surviving 69 shapes have a further consequence. For any putative example on thirteen faces the following bounds hold.
 
 * At least eight of the twelve nonroot faces each have **exactly one** strict blocker.
 * There is a chain of three consecutive child-to-parent steps on which each of the three children has a unique strict blocker.
@@ -896,15 +1015,15 @@ Conditional on the 99-tree input of #298245, the surviving 74 shapes have a furt
 
 Here a strict blocker of $i$ is **any** $j$ with $a_j\cdot a_i>\|a_i\|^2$. The uniqueness assertions apply before one chooses the tree. Each unique blocker shares an edge with its child. Indeed the perpendicular foot $a_i/\|a_i\|^2$ violates just that one inequality strictly. On the segment from a relative interior point of facet $i$ to the foot, the blocker reaches equality strictly before the endpoint. All the other inequalities except $i$ are then strict. This gives a relative interior point of a common edge.
 
-For the finite proof, a parent selection can never have a cycle because the norms strictly increase. Every simultaneous choice must therefore lead to an allowed tree. For each of the 74 base trees, `check_relations` tests every single change of parent and builds a list of compatible pairs. Changes at the same child are alternatives. Two at different children must still give an allowed tree when made together. The search adds alternatives one at a time in index order, retaining the list of **all** assignments they generate. When adding an alternative at $i$, it is sufficient to apply it to every previous assignment that used the base parent at $i$. This generates exactly the missing assignments. The branch is impossible if any resulting shape is absent, including a cycle, which would reduce the component reached from the root.
+For the finite proof, a parent selection can never have a cycle because the norms strictly increase. Every simultaneous choice must therefore lead to an allowed tree. For each of the 69 base trees, `check_relations` tests every single change of parent and builds a list of compatible pairs. Changes at the same child are alternatives. Two at different children must still give an allowed tree when made together. The search adds alternatives one at a time in index order, retaining the list of **all** assignments they generate. When adding an alternative at $i$, it is sufficient to apply it to every previous assignment that used the base parent at $i$. This generates exactly the missing assignments. The branch is impossible if any resulting shape is absent, including a cycle, which would reduce the component reached from the root.
 
-For early termination, give every child all the remaining compatible alternatives in addition to those already chosen. This overestimates the number of children with alternatives and the product of their parent counts. It can only shorten the longest run of forced steps on the base tree. When all three bounds hold on this enlarged set, no subset needs further examination. The program checks the presence of the 25 excluded trees in the input and the cardinality of the remainder. The result asserts neither realizability of the remaining shapes nor sharpness of the three bounds.
+For early termination, give every child all the remaining compatible alternatives in addition to those already chosen. This overestimates the number of children with alternatives and the product of their parent counts. It can only shorten the longest run of forced steps on the base tree. When all three bounds hold on this enlarged set, no subset needs further examination. The program checks the presence of the 30 excluded trees in the input and the cardinality of the remainder. The result asserts neither realizability of the remaining shapes nor sharpness of the three bounds.
 
 ## Faster replay of the inherited lower bound
 
 The earlier notes below retain the original notation. I changed the following implementation details to save verification time.
 
-* There is a shortcut for the inherited twelve-label computation. The spherical test above uses no lower bound for twelve faces. For a selected maximum on a twelve-label tree, encode the path and its other labels in the same way. If a proved terminal profile dominates it, this is already a contradiction. The test only needs the centroid restrictions, the blocking inequalities and the lower bound on depth. Shorter paths may be padded by duplicating their endpoints, and unused slots only enlarge upper bounds. The code still constructs all 605 profiles in 46 groups. For each crossing implication for an uncovered maximum it marks the corresponding group as needed. It also retains all the groups needed by tree 8951. This leaves 18 of the 46 groups to replay. Length hints serve only to skip unused instructions. Each retained group must pass the complete arithmetic test starting with its full angular and radial domain.
+* In the supplemental run there is a shortcut for the inherited twelve-label computation. The spherical test above uses no lower bound for twelve faces. For a selected maximum on a twelve-label tree, encode the path and its other labels in the same way. If a proved terminal profile dominates it, this is already a contradiction. The test only needs the centroid restrictions, the blocking inequalities and the lower bound on depth. Shorter paths may be padded by duplicating their endpoints, and unused slots only enlarge upper bounds. The code still constructs all 605 profiles in 46 groups. For each crossing implication for an uncovered maximum it marks the corresponding group as needed. It also retains all the groups needed by tree 8951. This leaves 18 of the 46 groups to replay in that mode. The default interval proof instead uses the depth theorem for shallow marks and replays all 46 groups. Length hints serve only to skip unused instructions. Each retained group must pass the complete arithmetic test starting with its full angular and radial domain.
 * `paired` caches both signs of a fan for a single arm. On opposite rays the extrema of each dot product change from $(f,g)$ to $(-g,-f)$. For an arm's first bound, the integer identity $\lfloor -n/2\rfloor=-\lfloor(n+1)/2\rfloor$ gives the opposite lower bound. Only the two largest descendant bounds are needed by a section test. The tests using the three largest values still call the original support routine.
 * `factors` evaluates the original knot coefficients using common integer denominators and exact partial sums. For consecutive homogeneous knots $(u,x,d),(v,y,e)$, let $A=ue$, $B=vd$ and $h=uy-vx$. The two weights have numerators $h(3A^2+2AB+B^2)$ and $h(A^2+2AB+3B^2)$ over $12(de)^3$. These are exactly the weights given below. All scale changes and floors are at the same steps as in the original proof.
 * `Chords` narrows the possible first and last active knots of a single linear form in the dual estimate. Write $V_i$ for the exact rational polygon knots on the boundary of $C_i=1$ in the earlier notation. A nonempty run of strict activity contains an original polygon vertex, since the form is linear on each edge. Every original vertex between the first and last active knots must be active. Suppose $i<m<j$ and both $V_i,V_j$ are active. In the nonparallel case, expansion in their positive cone gives
@@ -995,7 +1114,7 @@ D=av^T+va^T-2d\big(\lceil |v|\rceil+\!2\lceil |a|\rceil+2d\big)I.
 $$
 The implementation uses integer square root plus one, including for a perfect square, so the subtracted quantity is at least this large. Under allowed perturbations the symmetric product changes in operator norm by at most $2d(|v|+2|a|+2d)$, by the triangle inequality for outer products. Thus $D$ is a lower matrix bound. A strict blocker would imply $\operatorname{tr}(QD)<0$. A nonnegative weighted sum of the matrices that is positive definite rules out the simultaneous choices. The program checks the three leading principal minors by integer arithmetic.
 
-The XZ/Base85 block `PROOFS` decodes to eight JSON records. Each contains the integer reference, radius and a tree. At an internal node the designated unassigned label branches over all allowed parents in index order except choices closing a cycle. A final option leaves this label unblocked if that privilege is still available. A leaf supplies one integer multiplier per edge so far. The replay checks every branch, all weights and the matrix contradiction. It cannot accept a complete assignment without a contradiction. The eight certificates contain 30,535 nodes and 23,631 matrix leaves. No floating solver output is trusted.
+The XZ/Base85 block `PROOFS` decodes to eight JSON records. Each contains the integer reference, radius and a tree. At an internal node the designated unassigned label branches over all allowed parents in index order except choices closing a cycle. A final option leaves this label unblocked if that privilege is still available. A leaf supplies one integer multiplier per edge so far. The replay checks every branch, all weights and the matrix contradiction. It cannot accept a complete assignment without a contradiction. For a smaller encoding I reused simple integer combinations across many leaves. The same lower bounds and strict matrix tests apply to every occurrence. The eight certificates contain 30,535 nodes and 23,631 matrix leaves. No floating solver output is trusted.
 
 ---
 
@@ -2158,7 +2277,7 @@ On the negative side use $w(u,x)=(-u-\tau x,x,d(-u-\tau x))$, $u\ge0$. For any p
 $$
 R_{ij}=\int_{\ell(1,x)>C_i(1,x)}(C_i(1,x)^{-4}-\ell(1,x)^{-4})\,dx.
 $$
-Include the optional extra first label in the longer arm. Pointwise the inverse fourth power of the maximum of $C_i$ and its arm's forms is at least $C_i^{-4}$ less the sum of these losses, and at most $B^{-4}$. The minimum of the two inverse powers is at least their sum minus $B^{-4}$. It is also a lower bound for the true inverse fourth power because these maxima include a bound for the root. Hence
+For $p=3$ include the optional extra first label in the longer arm. The extra child at thirteen labels for $p=4,5$ is covered directly by $C_0$ as established above. Pointwise the inverse fourth power of the maximum of $C_i$ and its arm's forms is at least $C_i^{-4}$ less the sum of these losses, and at most $B^{-4}$. The minimum of the two inverse powers is at least their sum minus $B^{-4}$. It is also a lower bound for the true inverse fourth power because these maxima include a bound for the root. Hence
 $$
 0\le8P_+-P_-\le I_B+\sum_{i=0}^1
 \left(8P_{+,i}-I_{C_i}+\sum_j R_{ij}\right).
