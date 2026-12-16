@@ -2,6 +2,7 @@
 # This version retains the twelve-label argument and Reshetov witness,
 # accelerates sector and dual replay, and omits optional prior checks.
 # New: four long-branch profiles and peak_check exclude tree 8951.
+# Adds a lower certificate for the sharp section with thirteen prescribed normal directions.
 # Other additions start at "Further results for thirteen faces" below.
 # Earlier adaptation notices follow.
 # Modified from PR #298088 (f71bc70a8daca94fc01ad74d2b3b63fb929b169b).
@@ -4716,12 +4717,15 @@ def cap_paths_proof():
                     f(t+(q,),j,s-j)
         f((),1,n-1)
         return tuple(sorted(z))
-    def marks0(index):
+    def parents0(index):
         tree=rooted0(13)[index];p=[-1]
         def f(q,i):
             for v in q:
                 j=len(p);p.append(i);f(v,j)
         f(tree,0)
+        return p
+    def marks0(index):
+        p=parents0(index)
         near=[]
         for i in range(1,13):
             d=len(shape0(p,i))-1
@@ -4737,7 +4741,71 @@ def cap_paths_proof():
             [(12,13,0)]*4+[(18,25,0)]*4+[(26,42,1)]*3+[(38,66,2)]*3+[(52,90,3)]*3+[(70,136,3)]*3]
         return plans[t]
 
-    def fast_row0(ext,cut,k,want,plan,tags,stream,oracle=cover_caps0):
+
+    @lru_cache(None)
+    def common0(n,sign):
+        # The common vertex 4 has depth three. Its children are 5,6.
+        Q=Q0
+        _,z,x,h=rays0(n)
+        t=np.arange(385,dtype=np.int64)[:,None]*Q//384
+        a,b=t[:-1],t[1:]
+        c=tables0()[0][3,a//(Q//F0)]
+        p=z*np.where(z<0,c,Q)
+        A=ceildiv0(p*np.where(p<0,a,b),Q*D0)
+        B=ceildiv0(b*(p+Q*h),2*Q*D0)
+        A,B=(np.where(sign*x<=0,w.max(0),2*Q)for w in (A,B))
+        return np.stack((A,B,B))
+    def together0(H,V,n,idx):
+        for s,t in ((-1,(idx-256)//256),(1,idx%256)):
+            need(np.all((t>=0)&(t<2*n)))
+            W=V.copy()
+            W[:,10:]=np.minimum(W[:,10:],common0(n,s))
+            U=np.minimum(H,W.max(1))
+            keep=np.all(W+np.roll(W,n,axis=2)>=0,axis=(1,2))
+            need(np.all(reject0(U[keep],(W[keep],np.zeros_like(U[keep])),n,t[keep])))
+    def extra0(encoded,term):
+        import base64,zlib,struct
+        buf=zlib.decompress(base64.b85decode(encoded))
+        i=count=nodes=paired=0
+        done=set()
+        plan=[(12,15,0)]*5+[(22,30,1)]*4+[(32,50,1)]*4+[(48,84,2)]*4+[(66,110,2)]*2+[(82,160,2)]*3
+        while i<len(buf):
+            j,m,rows=struct.unpack_from('>HBB',buf,i);i+=4
+            p=parents0(j)
+            need(1<=m<=12)
+            ext=shape0(p,m);d=len(ext)-1
+            tags=labels0(p,m)
+            need(4<=d<=12 and len(tags)+d==12)
+            pair=j==4349 and m==12
+            if pair:
+                need(p==[-1,0,0,2,3,4,4,2,7,8,9,10,11] and d==7)
+                need(tags==((0,1),(1,1),(1,2),(1,3),(1,3)))
+            cut=[Q0,Q0//3]+[-Q0]*(d-1)
+            for _ in range(rows):
+                k,w,size=struct.unpack_from('>BHH',buf,i);i+=5
+                target=w*Q0//1000
+                need(2<=k<=d and w<=1001 and cut[k]<target and max(cut)<=Q0)
+                tape=[];end=i+size
+                while i<end:
+                    t=buf[i];i+=1
+                    if t==255:
+                        need(pair)
+                        t=256+256*buf[i]+buf[i+1];i+=2;paired+=1
+                    tape.append(t)
+                need(i==end)
+                nodes+=fast_row0(ext,cut,k,target,plan,tags,tape,cover_sharp,pair)
+                cut[k]=target
+            need(max(cut)>Q0)
+            count+=1
+            if pair:done.add(m)
+            else:term.add(id_label0(tags,d))
+        p=parents0(4349)
+        for t in range(1,13):
+            d=len(shape0(p,t))-1
+            if d>=4 and t not in done:need(any(dominates0(f,id_label0(labels0(p,t),d)) for f in term))
+        print("Extra marked proofs, boxes, signed pairs:",count,nodes,paired,flush=True)
+        return nodes
+    def fast_row0(ext,cut,k,want,plan,tags,stream,oracle=cover_caps0,paired=False):
         """Check all terminal rectangles; the tape only chooses splits and rational test lines."""
         Q,F=Q0,F0
         d=len(ext)-1
@@ -4756,13 +4824,17 @@ def cap_paths_proof():
                 if not np.any(idx):continue
                 live,V,H=oracle(np.array(part,np.int64),k,ext,cut,n,bins,tags=tags,picks=(idx!=0))
                 if len(live):
-                    choices=idx[live]-1
-                    need(np.all((choices>=0)&(choices<2*n)))
-                    need(np.all(reject0(H,V,n,choices)))
+                    z=idx[live]
+                    if paired:
+                        a=z>=256
+                        if a.any():together0(H[a],V[0][a],n,z[a])
+                        H,V,z=H[~a],(V[0][~a],V[1][~a]),z[~a]
+                    need(np.all((z>=1)&(z<=2*n)))
+                    need(np.all(reject0(H,V,n,z-1)))
             for row in work:
                 t=stream[pos];pos+=1
                 if t:
-                    need(t==254 or 1<=t<=2*n)
+                    need(t==254 or 1<=t<=2*n or paired and t>=256)
                     continue
                 a,b,r,s,m,h=row
                 def abscissa(j):
@@ -4792,6 +4864,206 @@ def cap_paths_proof():
             if not work:break
         need(not work and pos==len(stream))
         return pos
+
+    def depth4():
+        from fractions import Fraction as R
+        from math import isqrt
+        Q,F=Q0,F0
+        cd=ceildiv0
+        def cap(j,x):
+            return np.maximum(0,tables()[1][j,np.clip(F+cd(x,Q//F),0,2*F)])
+        tables=tables0
+        def invcap(j,x):
+            return tables()[0][j,np.clip(x,0,F)]
+        def root(t):
+            x=np.sqrt(t).astype(np.int64)
+            need(np.all((x>=0)&(x*x<=t)&((x+1)*(x+1)>t)))
+            return x
+        def proj(j,a,n):
+            return cd(n*cap(j,cd(a*Q,np.where(a>=0,n-1,n))),Q)
+        def square(l,h):
+            return np.where(l*h<=0,0,np.minimum(l*l,h*h))
+        def arcs(N=1024):
+            p=np.arange(-N,N+1,dtype=np.int64)*Q//N
+            l,h=p[:-1],p[1:];x=1+root(Q*Q-square(l,h))
+            return l,h,x
+        def exact(z):return R(int(z),Q)
+        def primaryband(low,lam,sig,norm,X):
+            l,h,x=arcs(2048); best=[];west=[]
+            for j in (1,2,3,4):
+                r=cap(j,h); mask=r*cap(5-j,-l)>=low*Q
+                if not np.any(mask):return None,None
+                P=x[mask]-lam*l[mask]//Q
+                Y=proj(X[j-1]+1,P,norm[0])
+                best.append(int(cd(r[mask]*Y,Q).max()))
+                west.append(cd(norm*int(r[mask].max()),Q))
+            return best,west
+        def primary(c,d,lam,sig,norm,X,west):
+            q=isqrt(Q*Q-d*d)
+            p=-q+np.maximum((lam-sig)*c,(lam-sig)*d)//Q+1
+            v=lam-sig
+            for j in range(4):
+                v=np.maximum(v,np.minimum(west[j],cd(d*proj(X[j]+j+1,p,norm),Q)))
+            return v
+        def fan(group,lam,sig,grid,N=1024):
+            H,D,cat=group
+            need(lam>0 and max(sig)<=3*Q and sig[0]==0 and max(grid)<=Q)
+            norm=1+root(Q*Q+(lam-sig)**2)
+            S=int(norm[0])
+            if H==0:return norm,[0,0],np.zeros((1,len(sig)),np.int64)
+            east=int(proj(H+1,-np.int64(lam),S))
+            p=grid[(grid>Q*9//16)&(grid<east)]
+            P=np.r_[0,p,east]
+            # The first column needs only an unconditional upper bound.
+            A=np.zeros((len(P)-1,len(sig)),np.int64)
+            A[0]=proj(H+1,lam-sig,norm)
+            L,Z,X=arcs(N)
+            for k,r,s in cat:
+                if k==0:
+                    val=proj(r+1,lam-sig,norm)
+                    A[1:]=np.maximum(A[1:],(p[:,None]<=proj(s+1,-np.int64(lam),S))*val)
+                    continue
+                t=cap(k,Z)
+                u=X-lam*L//Q
+                maxeast=cd(t*proj(s+1,u,S),Q)
+                a,b=np.nonzero(p[:,None]<=maxeast)
+                if not len(a):continue
+                need(np.all(t[b]>0))
+                c=invcap(s+1,p[a]*F*Q//(t[b]*S))
+                wp=np.maximum(-X[b]-cd(lam*Z[b],Q),c*np.where(c>=0,S-1,S)//Q)
+                for j in range(len(sig)):
+                    v=cd(t[b]*proj(r+1,-wp-sig[j]*L[b]//Q,norm[j]),Q)
+                    np.maximum.at(A[:,j],1+a,v)
+            # A monotone majorant simplifies adaptive branch selection.
+            return norm,P,np.maximum.accumulate(A[::-1],axis=0)[::-1]
+        def quad(a,b,c,l,r):
+            if min((a*l+b)*l+c,(a*r+b)*r+c)<=0:return False
+            return a<=0 or not 2*a*l < -b < 2*a*r or 4*a*c>b*b
+        def proof(A,B,C,D,X,Y,low,high,sig,V,stats):
+            L=-R(Q,int(X));U=R(Q,int(Y));h=U-L
+            if not 0<A*D-C*B:return False
+            s=(C-A)/(A*D-C*B)
+            if not 0<s<U:return False
+            if 1+B*s<=0:return False
+            l=s-L;r=U-s
+            if not B<0<D:return False
+            fl=A/(1+B*L);fr=C/(1+D*U)
+            if not (1<=fl<R(4,3) and 1<=fr<R(4,3)):return False
+            y=A/(1+B*s)
+            u=-B*l/(1+B*s);v=D*r/(1+D*s)
+            p=y**3*(R(3,2)*y-2);q=y**3*(y-2)
+            g=l*l*(p+q*u)/(1+u)**2;h1=r*r*(p+q*v)/(1+v)**2
+            z=(r*g+l*h1)/h
+            sides=[(l,u,(g-z)*u*u-l*l*q*u,-g-2*z*u),(r,v,(h1-z)*v*v-r*r*q*v,-h1-2*z*v)]
+            if all(quad(a,b,-z,0,1) for _,_,a,b in sides):
+                stats[0]+=1
+                return True
+            eta=fl**3*(4-3*fl)
+            for j in range(1,len(sig)):
+                t=int(sig[j])
+                w=max(int(V[j]),cd(t*high,Q))
+                pa=R(t*low,w*Q)
+                b0=R(Q,w)+(1-pa)*L
+                if b0<=0:continue
+                b1=b0/(b0+h)
+                factor=eta*pa**2*b1
+                def good(side,left,a,b,c,d,lo,hi,depth):
+                    # A rational lower bound on the positive correction over this cell.
+                    x=a*(1-lo) if left else l+a*hi
+                    w0=b0/(b0+x)
+                    gain=factor*w0*(3-w0-b1)/2
+                    # Remaining coefficient a*(h-a+a*t)*(1+b*t)^2 is increasing.
+                    bump=gain*a*(h-a+a*lo)*(1+b*lo)**2
+                    if quad(c,d,bump-z,lo,hi):return True
+                    if not depth:return False
+                    mid=(lo+hi)/2
+                    return good(side,left,a,b,c,d,lo,mid,depth-1) and good(side,left,a,b,c,d,mid,hi,depth-1)
+                if all(good(i,not i,*s,R(0),R(1),5)for i,s in enumerate(sides)):
+                    stats[j]+=1
+                    return True
+            return False
+
+        def verifygroup(group,lam=11264,N=1024,nu=256,nc=8192):
+            sig=np.array([0,Q,3*Q//2,2*Q,5*Q//4,3*Q//4,7*Q//4,9*Q//4,Q//2,5*Q//2,3*Q],np.int64)
+            norm,P,A=fan(group,lam,sig,np.arange(nu)*Q//nu,N)
+            need(0<lam<Q//4 and Q%nc==0)
+            stats=[0]*len(sig)
+            calls=0
+            grid=[Q//3]+[Q*i//1000 for i in (337,341,344)]+[Q]
+            @lru_cache(None)
+            def bands(low):return primaryband(low,lam,sig,norm,group[1])
+            for low,high in zip(grid,grid[1:]):
+                def walk(c,d,i,j,blo,bhi):
+                    low,high=blo,bhi
+                    nonlocal calls
+                    f=int(cap(4,-np.int64(c)))
+                    top=min(high,cd(d*f,Q))
+                    if top<low:return True
+                    U,U4=bands(low)
+                    if U is None:return True
+                    calls+=1
+                    need(f>=0)
+                    can=False
+                    if d<Q and c>Q//3:
+                        u=primary(c,d,lam,sig,norm,group[1],U4)
+                        V=np.maximum(A[i],u)
+                        V[0]=max(V[0],lam)
+                        upx=1+isqrt(Q*Q-c*c)-lam*c//Q
+                        bound=[min(u0,cd(d*int(proj(k+1+group[1][k],np.int64(upx),norm[0])),Q))for k,u0 in enumerate(U)]
+                        Y=max(int(P[j]),max(bound))
+                        m=exact(top)
+                        a=1+m;b=-m*exact(lam)
+                        a1=1+R(f,c);b1=exact(low)*(R(isqrt(Q*Q-d*d),d)-exact(lam))
+                        can=proof(a,b,a1,b1,V[0],Y,low,top,sig,V,stats)
+                    if can:return True
+                    if top-low>max(12,(d-c)//4,(P[j]-P[i])//5 if i else 0) and d-c<Q//36:
+                        q=(low+top)//2
+                        return walk(c,d,i,j,low,q) and walk(c,d,i,j,q,top)
+                    if d-c>max(Q//nc,(int(P[j]-P[i]))//3):
+                        x=(c+d)//2
+                        return walk(c,x,i,j,low,top) and walk(x,d,i,j,low,top)
+                    if j-i>1:
+                        x=(i+j)//2
+                        return walk(c,d,i,x,low,top) and walk(c,d,x,j,low,top)
+                    if d-c>Q//nc:
+                        x=(c+d)//2
+                        return walk(c,x,i,j,low,top) and walk(x,d,i,j,low,top)
+                    raise ArithmeticError(("open tilted box",c,d,i,j,low,top))
+                need(walk(Q//3,Q,0,len(P)-1,low,high))
+            return sum(stats),sum(stats[1:])
+
+        groups=[[(4185,5),(4532,5),(4532,10),(8445,10),(10575,10),(10853,4),(10888,4),(10909,4),(10916,4),(10919,4),(10920,4),(10921,4),(11582,10),(11826,4),(11842,4),(11849,4),(11852,4),(11852,9),(11853,4),(11853,9),(11854,4),(11854,9),(12028,4),(12028,10),(12232,4),(12232,10),(11055,4)],[(10864,4)],[(9435,6),(9435,7),(9521,6),(9522,6),(9523,6),(10805,5),(11055,7),(11806,4),(11806,5)],[(8113,5),(8445,5),(11299,4),(11299,5),(11582,4),(11582,5),(11826,10),(11849,9),(11849,10)],[(10271,5),(10575,5),(11842,10)],[(9313,6)]]
+        # (tilt numerator, primary arm lengths, shared first vertex admitted)
+        plans=[(12288,(0,0,0,3)),(10240,(0,0,0,0)),(12288,(3,1,8,7)),
+               (12800,(1,0,3,2)),(8520,(0,1,0,2)),(8520,(2,0,0,0))]
+        closed=set()
+        for g,((lam,X),marks) in enumerate(zip(plans,groups)):
+            H=0;triples=set()
+            for i,m in marks:
+                a=parents0(i);stem=[m]
+                while stem[-1]:stem.append(a[stem[-1]])
+                need(len(stem)==5)
+                branches=[]
+                for b in range(1,len(a)):
+                    w=[b]
+                    while w[-1]:w.append(a[w[-1]])
+                    j=len(set(w).intersection(stem))-1
+                    r=len(w)-1-j
+                    if not r:continue
+                    if not j or (i==11055 and m==4 and j==1):
+                        branches.append(w)
+                        H=max(H,len(w)-1)
+                    else:need(r<=X[j-1])
+                for w in branches:
+                    for v in branches:
+                        k=len(set(w).intersection(v))-1
+                        triples.add((k,len(w)-1-k,len(v)-1-k))
+                closed.add((i,m))
+            forks=[u for u in triples if not any(all(a<=b for a,b in zip(u,v)) and u!=v for v in triples)]
+            n,s=verifygroup((H,X,forks),lam,512)
+            print("Tilt family",g+1,"marks",len(marks),"cells",n,"extra apex",s,flush=True)
+        need(len(closed)==50)
+        return closed
 
     def capsproof0(data,verbose=False):
         import base64,zlib
@@ -4860,7 +5132,21 @@ def cap_paths_proof():
             if d<4:return False
             v=id_label0(labels0(p,t),d)
             return any(dominates0(f,v) for f in terminal)
-        covered.exclusions=tuple(want)
+        more=set(terminal)
+        total+=extra0('c-rk<J&YyURX#nv-XBA-*ljkkkk+rN5j)m;*;lu^N0#M)0HK|(s@F3klQ^&tvRBjHgFqIt5CVkcak8=y0nr9Tc!dzc8395FEGHmAK!6<ElARD(gw%5H`MKwuTlc;0nc1~Ly!(FY|JJShbMAM3>*fFc*~446{`KGzFwN<AG=ohI@5l81r#=<Gs}&Rp_pes*$JfXem?K?Pd{@O?npM*@ZU_Ir|K^*pUPJu3)Wy%b>+s}`{?b+#|GE%AX<vYJ^;&*05B{Wc*LoS{5+HOl9$%;H(vpv0wz5taXufMaF=dM9bhOMVm8!dY_wE^`A*RDyFCPA>){oY2S@*N8;Z>}VhWE5{(^lGm+kq=jQk#xklklpt{!I(muWkd@?=mxg{<iNr)ib5ko++*KzD`>-e%{BH2titEnHji($&Q?VUdjhgTBl{YrSuBm<y!8q57oun2fBMoJ0ESW`OC-E%3Al@TH|M5r@pz~-c}vgj`Yc{iv{Bnt&1<{8sEcwE9dJ~S}NSoykf%t_=hdFvtM=Ha$CnnFstG2BGHKPYiX4?-#1HHf2uSL^n32`hcA5I55Rd|495n_G5Y?e76h@yFIM1c#h1)YwTkAHg^azniPyEQ8I~sVHje*92U4osvmn}O(X8fG%9*wk&7i!QPH5j-S?Y^rm~}waMmZBy95G$BlM0RIp-rR_hY?&ie%>^cA@#K`^}a3=0j9s2lcfcAj4@@ZQ757|MVB;Vy>s{I@-gblkp_iKVB8ooqXmb?+T==IoJfbiW(xs>o250?kBn5=+jU*#%#My#GYTOPHIb*2oDC)F<VoU5!P1J{N8J2SnF)$#w9hH)M4KJeG*sJvz@59cv%6_GnMa_w_GYOIyr3F_C9%}LL=-WTxcGnf?)z`OC11Nvn|I9$5;wc;zuWeg-<{i_Ygpc!<i|zRtK~{ZmE%U-x0}p@A|NS2na=qCEN}CbarF%NgE^e(HViQMWVY+{{w_$}#5Le8$}P<#xKFpLA32f=lJ`pK^*Y{;JBIvZ`h3H6Z4k>CYZj||c}S)`bE5m6L7o~xp5088K-KCeQaw{Di;fI={VZ26Kc`7=zy0z%A33;n_`}Rm%;rB$r?c5j+`;T&a5MV}muAiQKX<dCLvhs2>lu`EBknfWMktSfzgsI2pyP3E7HF+`cEnc9CDbCk<#X=L3Ef;?&>84XWFV%qvzhB?&b2jHhsnI-C~O&8FTe9r<m29e&)TXyij^7Xc%0_v#IrR7=m7x)!h`so8%~D@&%s*;=wx1GPA9JjL^Mr{P(iSQTnr{>P7zJPSEUghH<NBDj7(f{xG0rJ_{)axkj~5aq`}M0t=9%(P<r{DkH*><;NMFA3KQl&uXKxRWrYV;v;e~kMF^GdzT$g&l+`fzLP#giyxi=G15J!e$2>*utU;FXjM<f5ju6(+y>b6A9v*z<*00@!b2Qu`@{P@sqcj!LEb(Ldtge|G(}hjr>dJBM32w$??fS_RC~{mI-rJ4K49R4k4|9T+Yi1&sSfDGg9S`py7>IC?y}r)U<U!q05rQjOAW=eCW66Ebv~mF<4u+I)*6C{P1(GMj&$J$dYdIT;cX4SPYANp>W5T~Nj?j;M*>{Zj=xD)3=&;S~P@R)0Mn{|Zn07}enww_X_vortdQqLlX$o1B>AC5%R$&6-{m!>xP%c9F`ZYJXl}i}mft5gYgrvJg-_$-9xKE|#q#UJ3t!s=ii0H_p^5w19nwf5~)C#$-wa?u5d$4j1?(sxy)@vy50iJgg{tF6xE&L53WQ58z0&)q>zm9Nu1RRNL`f=^($b}s|X09a~aajPD?<Ybz!;5Xt3CkVy@#!bSRda+J@ekc%y>oOTS3iztJeKM&F7DpliJ%EVo*8i>BC!F{q@dsBrFW}1!sBkp=yZS`z$4uvotN%J_cf#?l>!kt<fFPiA{|27Lu+Z>JlPpN$>Iqz@;?*I4Ho_DS@~WAA2D|?KXTW6FOv`c4_MEZld!d1@EPe@GD7C7@Ok*~$KFL;3_mBh_y~@U;@_(I*t^docKcc}rzgY_KLVe!NT<odqK1w&p6&wV*+u3lp*ORgyE3lm67r*YfKbGd!Ze|>ZKld|al1B`r_E;&eI=ebki3Ud7ZNJ`-3lr^ikG$REO#@QFk@ANZJLHqW5Y77#!w-VV|09XzH?mt*t;(zT=>%O6g9mvxR6lK%8Jks9vPj-Y}%**KaFVtod1z(<~CS}a6Opmz{<&FMgS{+noD_<h!FM4Z8WIspn8>JAj$z26jJ*WSSeZ8-B5<I;LKqdhJr@WUxkmSbLPCqP?arr!)J@9Mp`tQ{i74PN=ec^^Ho}woIjt0XXPK*Up~)Y2SdIi?TIw6ye6J8nsSd?22Wpd83$L|bh(_tWXYAsoWHZOwuq(eX`{B~_I4g;C)A#6+=gxOfmeJh<mU%zf3pwkaIDn7UOm?C$$iQ6$XqwRr&6ts%S@=LB9*6pHI91TSX87f)9CY{>$Wz=08l-yyB_XN7x)ixd2w+87nIDAhq#}Q=c9Qm9exOSDgXO(0rybO%Tnh1q$}{|>C|!`7Yy<$T$sdn!2I}L{EO$!`D&LQUbyFx^;}lKCw7UCxu@WDEr~gFVNL*h9#B=m#bxa}d$qf6R@DzJAKJ2+j3s-m2gwA>b75<X>nB&_g<h3glg})kLNDNRO)C}8Qnb#6%T4Q$kK^-QnCGPB<;+)JUgQVT@<=w9mzrgn$7Rf;Y!OLcze$?y2Bhuz>(81V?>NS#dd%klJdOz--z?w9Th7DlA8Xou_jnvXP(L^B2F&r={Bj<A7T6s9m5(vMug`}EUwPqYs?tS7xd!d=&&)$42S|I{xgrFZ38pq%q!Ox%ZCj&tE_6dEc0pFML*A9y%9%LuKs;@*=nQHcdsV#~7TBpHzOQ6rcc-AtZWo}$dR^uwYs|6Aj&7Q;-2C*F(pKb4kbcMkGM7gjA+7^|a0cXAbL4H@lg<{o6z|FBL%wz~FXp`R969j<m*YggxE-H|GdD^0rpx5uxI8Tb0x7HPrMnUk7#&ooP2(e91I2O8apK}n<yHA?yPPJiCx$0w+3gdJT8Da`9)lY^K?z7k3xkSUDAR-`mXsfIqLtAUL?D)VgvsWDyCyzYpF++abDf&!9%08`aJ5p@#g4?K(q1ODFs0&8{9F^((X{pYDV;gxKFi%;;y?57Qg@?GGCn4N5<E_P5zsYpNfZ0!GbFg~Fl^nX34Ke3a9KNe<03(k-<3IjRh)lyd3BZc(SJQ%-T3aa`8Q=s5T$&c$KRk&O3Bvfn_Fe?M}<x$X-*p>UsxsCP*aM++qxVby!8=T7%heKEz9rAIku%MRGySY(|ym9UY;Lh)(j!b*hRkJqzZOkk;#eYM4bkEDCV3#e$4z!2A(`$L+~>w<~y^z#FQFX+8^`@(v5U_E$(L&xwUz9%giaY0<6agg-D-|_wf$+3pu}9uDGu^<?8JdvD_V=AqA^xz_RseOLRqJTpO9MmRWo(DG}f<Ly3{zFwH8LO#Y{7!#_+;=7XqVFo+>jI>8q#JsC~87TofrM9`KYqY5q~Oo|pJFmv%7KWQ;DiW%)ZGfEA_Q}9Y6v=cAQT$i56%+Mk+7)CquzyecL=Km2)ISWKIRc5WRsEU#6f_~GabKo?Mx#VUhrhhzOrsvAsZ|~;ImA9sAz(mn#Q=SP0<(T_UV>L^8Hj6X}VAv@$_gs8tKb!h96^SZ-Q<)DGxWTkm?W{>>bDr6!NlKi`F^vWOn-t4V3=s$xa8EYqk6SCXFh4S8JuY*~Py%vS#WX+V+<Wsm`wBn2UQf087x$NEZNJi7SD)9fuKeX`3*zz{-}w3WUrhReTmP^_Kd`Fk2cV)KSV5t{C^Q7@!$9g<$TlpX5_slJJ8K88vzh1snDWoc(c0~9p$jOu#@QJvEu{W77c=J+)=`c>&HA)N_0Fu+eqg=jz*;et>x0n@IGHuB&4ZEGim03S8;zf83%sNmtY)+jeH*QUk+-unUzT3(pYNad%&2Y1=h-~{z4<DU)MxSYKoi|K7*cN}x)%!}Z<gCu(|nPnEeHQ~Lut#ZkhV0eWAvtY*|K704W#MR&f-Tkaa}gcGd)N8E9>h;s?v4KuH?67lD^oy(-F3f>1uj)HSDq4G|fHT9F4RTuNnNBub*vBu#|kDc0|CEXtu{ikCVB?Ofa*XXl9gw0NLjZpnUyk*Ts4V9Pgh~<STA%vQd~_WWDZ!r)VlX#fpsu+x9w+qG`z&N%#ceBN}hlCsI7yH?nG2+M}?IVmcTyj}Wr$iMFp;OD(Kh<Y>B&@B%8!lTT1Pt{OD9eF^Q$FuzVfbI@KSGQLi&Q7X9waD6M}0?lfj#l6Vc7MMMTYB`CT>0HB@ahK_B9yO01>2O~fybKQ4E-qey=eJldyaF$v^}?T*)(bQ%&SHC-y<l)58x33dvgv3c!NvK}^$4S*?i_d5xtURI^NguOvU0erSUF&?Z`6Qoi=BhoT{O<l!CLgCei78GDcL&w(RK@1x#!#%w6JOl>(hoM;xbkn^5Zd7Ry_`a`c-M4eD(VY)qLylkJa+p;TkC(wUR9fTVBl8&Q#`z(%NrfAxRc?U6|E=Q(G<s%h8Jcl^OFvpaoJ0TLQaHqk1ua$OtF4IU7|L_F2j`7j}R=Fe6{y3+KH>#?K;xZfWm8qbT!Cqc9?vHi_q*H=E7OR!}f7cUxLDAcul*ovuODgJZeS)aT!rIO+}YHi>hB31#w=kx~mU5YK}+Rcy{7Qw1|uO{0?qE2ooa6wAw*+t{RB(&6*;kSRYn&%7$~92?<j&N;7h{f!lwe&WiIBVzeLeELoLKR*}BWI6bWCcF*(jZ|f@!7E~E()~B0X#hU;{G8VE60B_WO8JCG!h<||bg6vEqpSJiGM+qNu<Vb|h+A=Ge)Q<k9EnX_2VDOxKIib@M+bkf1(%t0oJXS>?cydVx-c)Jqj^{CZX3sMSV>=;&*#EFnRQ=X)_fI`yt#*ylm5h5d!{2aeox}Z4G6Kk3R%*Iqp?RxSCV&~lu|uj#+*`;u^Z1l(V4pM>5e`BbS?c(PV%Utl@0xG&eJcZd$`5h2_b#FL_%icD8iyu)z5ROS;STn*h@YZ23gOmxiHCZv)@8)w~VJf!^qAJ*p_W>V>lK(cI?`o+O)(Rfo)p34zV74YOhq)aB_Nj+OeBLM}~Sm9n74jLtDW}BYSSR)NJe=o%aZ$4-2ZBPD))N_9u~kVh@O=Ii(zEUn*NLWnZQf%%_k264NQ>lb-EVB|E7Xh`>j-UC+43>v8Sg{a1gm%|i3lACQISZ<O9O4f9ev?K4e#^I*)FC9sP~oYBw{Gky|E`QnXjF=Ox0j)Q&0+hTefNE(R=m3*y^O2AoQ&gAo={W;?j?8*f$X{8Ft6kKLqu>nmo<@9^?2WW$N_{AravEYqYO#@3Dveg2!D?Bx<EW~KVomYpqyX*vugqeAaF3ad~FC)-yo8`B&wG7Tfpnw#JmP~KoF4GU&tt*xD90#LuH*5vV^DPIFISDI)&RX@PA4eH>MWzg*Qy1QJvQkr-Z?p7t^!k64V1hqhlXs66NsU&zDo6z;k#ib3tPxd@M&F-4UiWS>M;6kOG#w@6q=<zqGbZGtvfL~|XKA%)rbSoHdpTLzrj=Y?U3r<O(N5;G3JGbscaER5F<&M5&#mun#TjN)gZKqHdz+SV#zGrNJU$<7x7yp_qHbwJ{k&#rlcp6y3QH@SZGAt>Iy?2R5PD~?>9>rfo{<G(3Xw<{$%5+ScpuJD!I;%lGF>2t-r3R`U6P7}CdTX}zu$~BTWv<qjkET{j3(8lWlh(H^-)giwn0ctX%?JBTbsm-<e5^eN+!nmuKQxI-XuINx(i^eoz5Zz2BTHISdAE6y>Y4;#P5XISRaUmqGkHU`Rch}*`+C8O0^oND+edns`$2L_f;p`+O01aIoB?Y`MQ{SI@UPXbmj@t2qI98d01-9doVr$irTw8E%ki{XAG5`-rUGyeg7sD9#nf^W<;wyC-f~y(xWp%VHzpvy2RrT#R0uY0J^Ojb6zj>;*Ku>=2S}k_!C&Z^~HL6&J(QHStWF$6IWT9YQ(29@d%75a>t55-NX%p9pOR~XasHCjBYjYtVxt*8s+gO=fso4IiXwR*C$US(lHrnu_R=p#}rAZgUsqlgFRL>*vo|Z;gam1rkod34P@BOd_FlTB+sl_eaS^;G7}$ZqTgn-5j+o@qOLcYb}Bm<)1ybLPriWo{u7GtQ8peie)91CBze&PO^Hjb9FyqBO6dw6Z>-*r1$ar`X=%vPgOqycTB54VD#q*B%V%wMekjdc8(|-f(6cl3-jccANH#$wo5stVxd|Kcr)io}!r3gHmJ{#rdvJ|Ue}g{#hKFvPHWa|9kLIS}h}T^iK+UGrFDF^%8wUq<?txmM@!W%Q7OtJZmuW{!dC%1xOD4CQNHx0@J<d|irT6*TdRSRDKyi}y88=PsqjKz!X5YBYq0;81Ok0<!?Z52W{s^?euWR|nw0y&SW7Z=!WnWu;ZZTGmXsn{b{d3d{esxzbSe2vo8F~R!dV%+?n~i3CCQo7057s6U!ECUtjPtd|0a$C#0PP!wp_ML!{bb#l2vh1%h^K808e*d2ke6!eOMkzef@F|nBM`DQvMJ?c)VNJkJBDp8J<REGJEJ3jQaWkZ%yTX&(?4EEnSi2=tZa$0l%tG7V)Q^+^O8@RDF#5+`T1glD`GmD?J>-gKrzNJHDCHD_WWOTJs;N^(cTczjC3xQ?Rzg_tdl>fj0MKMsTEg+genV7tc=R`{$?RV(O4!y;)RJ*0ZFe2g0k#)OtDJf``7cJEr=A=NxD}}E@!jA)~zqEwLxep>PYM2Y}me*qlNUd=$lDqZICeXgkAO=?nIKE5oi`o_6ftpzIX61h0eX?E^Lo0Y<b;b>5Ddc#>#2~3eK|ey7^Xk4;B|LxD(OCw_u~@Wc_<!E8L!hwHm=>Z7evvUcRTA>Wz&OSikE^G&aT7g)OTNn+m(%3m+ho1<v1&B9eKtrw#;baZEP1sidN4cgsOB_cS%%OA&;=b?_exovE|&;^}3zvi#*rY{7~sxGS-$DNVvmo94Ps&w~N1Iv3kke1EL1a2M8<cpQ0Ts-STeI|v)q!^<F@1-5Gdm7;bU?So@5dd;cj&O-1RnRp6V*JndvcO_O*#uO7}_oyjldEJCkN798#`;ldXaqAc-;+{$lBY9h-mBWJ{-MVds3R@#7dELB~ljVp}j4jBHV6I5aEH9C1a0@%MbZzTm9W%$U&e(8mqy#2LK*;(z{zWPmN9cNsJPmtFu)1tz%xxsYr3_l-`=IiS-k;O6d;leSRcX9>-vQh9WDdVqxmz%j3f`NK4%a00EhENUqaiJ9elx>3g6fK-2U;oA7Omj|MbON;s>(=L;5CP<f*#a$ha8(sHGhn+ORU8xn?l95R#MA4U{eYtORb$B5Z!PvB#TWeJ)krCLDV1iy$GLJyLX~-(d<m%0vkE~%NlC&SLGTb*9~SG!4(&8HMlckS%~{GA&7ShfjTDxMk$q%+Vw2C0+d!;Wlk`rT{r@ghskW|t)K6nL@d>X01k&Nb)#JWeJ^8<?-x4o-kd7P<N46V%Czx+&|23=&T+9g?1yAhvhL(#EUm&g7&!`%x4#z&n#yuWilal>_=rw?0c&)P9dKE)!I!39x+yDaG-gi`iDaY*9!O6l%7(F>1EXbDx-%5YxAx71*Z=U~tJT<q3tX{U;)<pL8-;CN39sdX(KJRCqcN;Jo}k!d6jeP?q%w+lRm4Ls^e?k#b2_003m72tfzp1FQ;T*}RVz%}dutvkD53B&MucFLBGaHczX_4S2(#&98P|=|;lV%O`s-(&^`SEB*Ysr4dN-f<6G^Ym`wH1C3g0pB!_5A9JxMFd*g#G|@2&BWu&qrDsVx?MKrLFKDo%Wkdwa+fsjGPwn7$TRH`sZL*+BD3u-<<5d3)7O08+HG;ilN27^Tx_z0sV;J3C8}V0*)^JnYAo{oKcbvXuLckCj?-iwC+;K(Sj%Q5qk9z{o>Selp~NJj|Srv@JY4{wRZJwY2Ml!60l&RtVi4rs#6NiG6H-5<JrFz$1hX)?4k;=`4D62<V$jZi-2qMR|cq65cN@+9^DQvC<MVF1%JE(1I<?(>Rhkgra_~{WhH9=z_&ZY?CIIgr35%=C4P+y`UE;;suuR3x~53!)%QVs3^gr8moO9Mn^Jkgkn-UE6C4a;)Kb?Z0);AD8fWIUmzMEU9s*}>7xN4y20xmeVQ<Cp`bjbdS}BT@|moUU_5cnZ<HurYRHrAbSH`9AlghzZHGGEGEqbZ<H(@00`;C63L^==xoZpKH^r+J|EbH%%XUp34PUs<+OP4}e%98nv9^9{nV-<loTTkv*y)GR7^}Y4`ysTVGifyDAxkJz+8J}Z)tKAfwr^$aAG~c}mVM*>8s}#K`I+LcU8C>h!Qbw%>l0L)HFK+`;AkOBqruDDy;i0(QCYn-foz#2J`UR$)gnMEJ$9JZdN)c)or)E(k&5SB*w(S;L8M}}s?=iP@8jYl;y4q_Js5QSP53{H=MZMZIAbtY0$_Z7hH+_6B&*40?BA>M`T`j{si#B6O{22U3L+NuW0OaYudAl8AhYf4BV`NwY-V#~N0!^7tG&e~Yty&*8j{qkCLuL%ozdAh)U7jvm2bnASl?k86C>NB?lSr`&$>ej2HBT&@EkO#1%{=)0Lm*1edqpXZ7PY1kA}L#RK%uXKA7xUa_<JVa}hp#80u(wDK(g==VlMf5<8Rkyb^yP-w`QGq>9fUJfQ^{Y}L>dJhs!^)O0k?D*&}u)|RYcTQc;%R7GUPqKspj7jO6B_o9_Pkt`)u+{+APSQq`d?8gBlMz-s%>>p)p!4m!|v@_W%q8f4B`vQ=@i1iU(H@eVeC{-03_BslNq_2YY4*A6{durx8vs}$c&#KmJU4g&BS*Cf*x-5^Y#nx3_@G{EG_A-YBHRy>8ruods^M(}XdoVudgNt^{HsFp0wtlBB($wfI-3ZgV7s^OnZN;Xl^6^n=sXSw*ARgm_Mc*a@97b%JGM1by8dciF<wI+4M-eO7S?$IN2V;p%ECH1RaC}+ulpRXsJ?sdl%h6UKS<;Wj%6;OfA3oZz#v`Cpi}L5%Bn-|iX5tb+tyII3IarwTDYlq~!aaE8dNuEpD1DWep38V1<XFoxg;XL!=lBQ4gFw69G;T}eB{)5_kzX%rz`lKNZ{c?{3%{>@a29^elUew^7Rb};OSz4XkU{!z{Hz}A^s{Ph%=^~7m83=MjO=4&eXEj`GS%R3!gUeu+u6LA(Fw;;LOkc_3oXT9=+MH#_;SS=<+XsmRJZ=~$>Q06fWB1SE?+9OgcQ3D>q!-so>ZX{uV$MURaitbWnZ_a@t_*zW2~^ncglNC<?|51j$`Q^UGbb6cX>{+clbDEs>jIH_&`nU@4;SE#ZmP>+E}kCmU}=pBbNzNJf%e5JZeld^^sae^_ob#Mb_rosUul*(-Vrn)P!c*_}Pp+O+(%zd6KuZI4)g1qAl^F#<fe`7VjoJHb27XHh;OrvdqOrY)aVzdp1?LQ?{9Eok!);cltPMu+%RhSPZScOv#r*v|Za=gHQ%KBjo^KNok+WF-l))=QVLcZnH@QihjMlNS)I$&MEuX_D=AeO+9)l>j|z*;&pS5KGWyqfg?-upFTh51(0KP-h=)G=bY}H`;<JczqpJ4x;ED3lILpM(yFbrGj-lO)>m3%)U?M7KC6{jm%+ul?436{z^V9~+__`pPgosTPx{Z((4U;zm_#D2PhQJ<=hHi)jR=k>Q=1y}*Ph8nPq{GiftHqL-)ZuvF0L>Ar+Inj^i=%if^sY5RUPjLcY>I8au17lOFrIPa!uaga0knA0{CNYVG@tF&H26i_a9_Q`G&l&)nhyDk!AeE&UEj-EaQm}9z00D2M=)jeoS%wwRc}ctJxFh+d*`8Ccr{GJ?YAD>P?7GpxSHiy;xe^vTsPrWodPLdxaM0@cE~H-y+SD359H`lx)X47exXry0g~4bunSOgh1YgXMOWxqK0_y3>h1VwC>)yczd;f+ah>tf&JSS_itO=zirXB;r?xl`?oDFxV8P;7WZ#k{BYj3c>DF|_HQAFpY&VEZ@>Q19trM|;2sI?k>DN)?vdag3GR{LPag?>=EXvzsFZZ25kpqarn7N2oi=cF19jbH=+Lh7;dQb+Kv|xZXM5lKhO93o&Z~{7=-=8+ww`}hm-3m295BONcpGErX)Ec|`>s@>oo%30tD5!NGP-T-X&ZmKyZvLt-|&jT-$ye}a`?Qrf1Fz7*WvF<&1IAQoJw7<)4|KWLQfgEZXm~%?>Wv~AWQeoSgBKPWKM*hGC^rWlA9-;O!{XVdHk2iLllkq@Zh)Muddfa9h0Uv&&o4L4r>d|!?CKbTcfE+QD245OH|zykBWna%@{Km^#Bq_43GD{#@x-ZQd6XY$J;eApIG{k+#r&g;tlo#aZhF=sWnZZXK7&($bt5v&Su?}?;O)PPJBH2lao_}>q5qX6uRp)o_S(02k6xtC(O?gSa&ueLeGBCq)Tyu)lRr>Pl85S1s`lRK#qNkXQnvH5|irFtCyZA(#NOok^RbNpIYb8G>JyN^`!cS#!x7wkC=Aao8MT|z#SuN8bB@2Iaz%JrBC16YaRBy=APHw^O}2JbI)t;dCfhq`P1h$U;l-@J?7pX^Z%zk=6iLn;wNB_89o$y%)V}q**~2<=CfO4Zaz?J%vYY;8q@o2GUK**OQ5&L%n{R%+vAEI=2k0AjcT4O98n&VYU}jWT3>3|$%^e|&$gHH>B%<ISX~D5e!*a(J$ai;=`km9Gf5oM{u8paJf%0)P`s<1mX@*HA_>5Ir*!Ae9rGrf)PLyBHal%APqJ<0=6s3`yosOl`)o;h@810h?Iz>re(DpnejeBF-#<^Ed-osQyZ0d5QN|0%jxuh({%w+${!-z8!F;0lqPO(c$Cyy+d3&251&6ZZK9iPhk{E2ZNDSJ-LtQ%r3;Wo6xNWn|Bj(+O*T4M|$`j8@DQ}Z0(5ycBPU1R?eQ--79;G?-pX7V*ROy<Vj*rDlD9zzU%Ga(`P+|wfvC=g1<Cn2uqytETI*y#<-raNXy(i`7nqAynm6tpAprf(o)7S8FZJn2MB3$)pZ8HZ)@)hp|$?p-;n54;0zR%EIVkCj^9mI*N_to0-U1Fh~VjFT?Bz?W4k6db9xZIn8vbQbzTJ{nx%X;H>LXw!I7}+?Oh^2X3QbLfQ`R+$>{Jpp6$EvNcBH5)E)FNOmI9UYpZk@7J5{)`6V%r3c4Hj}ty8xwhlcQO@{X~9LW>f=@3?ms|+yU!3Q0!Oqts1ZMtvdF;RgJ!|<Cx<QpbK{TPp$o#@9t6i9<}dL`yRFbZ%6GPU(Ed1z1jQ2#O%$}WA;5_|G*IY8~^nDe)ihWUi;Z=KYQ(Gul?-xe{J^q&U0Jdx%|d=h!g&c1t+}9oUk`v%gSPnA=os#xnVFb;396=&RYJBz#;2%14S4N!Pxy^Jdxk8@xfr;+uS%#xO{(2V`FxwD~Ug)S+Z06w0vK-bu+Oazgg#v{d=9weHU-Oq{xr0vHWViMxEpr0QRlYoiTS}n-(tF{{V&YmKF',more)
+        covered.more=lambda p,t: any(dominates0(f,id_label0(labels0(p,t),len(shape0(p,t))-1)) for f in more)
+        verified4=depth4()
+        def screen(i,p):
+            result=[]
+            need(p==parents0(i))
+            for t in range(1,13):
+                d=len(shape0(p,t))-1
+                if d<4 or covered.more(p,t) or (i,t) in verified4:continue
+                need(d>=5)
+                result.append(t)
+            return result
+        covered.screen=screen
+        covered.exclusions=tuple(want)+(4349,)
         return total,count,covered
 
     data={"trees":[3123,3312,3953,4205,4235,4236,4573,5696,5818,8486,8676,9639,9640,10804,11172,11250,11403,12025,12026,12293,12321,12396,12415],"proof":[["26000",2,1001,0,"c-mcy%MAc92tpmAR~f+l=Q9;QH7N(=K@_3f%MZQjor#Nr%9Q4WoDh94=$WX^h(B{%`F9tmxjY*p?E"],["1300020",2,540,0,"c-mEp(G5T$2m@~jf7=0c|Mgz9LQLKTNP&ZoP_r2$7YR-wCE-e0<fmS%@ZoxHt<Sigc>Y)`9X1Hs3|I"],["1300020",3,1001,1,"c-obZ(GkNi2tzeQe$fVYcj*2z`Dz5XiJSJW?;{}+AObi8=a+LteS8=jq&%Z~XkVH~*o+xH4Q5e!spk(^u8&#m@RcmlWJu!l8N!nPB@-<U<CxcK5i^szAtIoYM00?apuIOX$jXn6tG;IX(tF_A<k9;Y&C2EKDz=PMQDGH{z30*otyk8~Zfq*_+wG42OkVS9JID"],["13000010",2,490,0,"c-n1@!3h8`2m>9$uNk23zn;`av3>NwC<jI)<WSkDzQ&SVs5^(ocsEh17z_Sj8ZIz^eau*Y+?_FOzEu!V"],["0006000",2,540,1,"c-lRT!4Uu<2m@0DUn${Ih4x<&bBU;{Fvx;H!E{DM?A)C(kg60ZMkWrGc||wQ`wi^>>NC{kuAoDZb_DEX-i9Y6Xy=&CnwR<kQ9l;6"],["0006000",3,1001,1,"c-l=(!4be93}T4%8PWyf{?p|O)`xh40a3sh-12x&ge0~R;UPg>C=xG4aw~Ux_iZ^=UR4^M<tb6VlCos#D*r#v+cwxeTHSzXNzFbBA4>cZPX"],["230002",2,1001,0,"c-k$C!3_W~2m&3#FSq}cO$!vG2<VJ)I!jM&w~gA-D}&mAJ`&I;hc(T;j7I)QD-K-99uBM"],["00710",2,1001,0,"c-muN0D*u1L>L%EfCLbW001RT1aS"],["2300001",2,540,0,"c-l>h(GdV32tpa6Ul}0xU(ZXjtaqr$0R%+t%TQtlq>$I-LHP|7bvt(O;OVl;JSkJ6pO_!+nqmR5vJNi"],["2300001",3,1001,1,"c-oau+YJLT2xEx*#T&p7-G8R4;Te)jm1;!?v9Y-j8QwI@=$}J)=0E{(mf=(2D`)4qjPUrEi8;E}FdOj$D3xOvy&svCf>UtErv3%OmUeL5k=x+gO^f3j4I)A$jh!bnu5#nx+oNW4UIWGj(zojBwRAnz3hz=&YSs6T9EhZm-ia4yue)BQufzwvA~|~"],["23000000",2,490,0,"c-l>i+YJC92m?EWzjOfIe?6iF6)rr|QUHg@`54_XJ7rBtCU`zQKI%{~`{x;^9FnY@&(0EeH8v~)5h("],["00100000010",2,235,1,"c-nP~$qm3T2n44Hf1w2E!s)*uD;%*UKQcnV?gA{5(X9sI4MC&@DhXTWM`-0jHA=U6g{vL=g~;$Y^20Lgg)g9Xe9otM0jC@j(E"],["00100000010",3,280,1,"c-p;^?U{oh41hC4|H1|WWe7p{pNHr2ftn(;z1F+eLK2dOm<T`=-fvL39V%4+%@~7<><z_OQFf<oBM!}43&u*IflfB){<oaZE!fjVTNSptEPO<H9pT*M6yRWT({YCOgCsmsNaBMY!owwW>y7I4d`}1vd<6}Ljo|lluC^wiFz>f)&+2x6@GdWj13U7HF;eYbmCgF#HSTxr4@&AvouhZs19;Ze_i%i<yK4IXN%?weJdvp9C02|)r3!w9++mU7I1Rrnct%pfUm}I1kaJR2%1P;j?3HC%l#5RekDzsA-Q_CGT*xe<y-aRQvbN0g{21NZDs++6*vk;CZrv*zp~5A;u?G~|a?`!0mbFt`d-wV|TfR}2Z*pHl?$FFXpT96!z1C?fH=p7UL@N_>"],["00100000010",4,400,2,"c-qZUOLD^?4AmjhB~E<+BLq1?Z0!4ADAOki+ceE0o#~=aBP4`=2#6F9dIOgW(Z?f%V7ox!r5DbJCJzg}je&+M(Pyi&*9hS^Io`rZS6v5yzTHGCg`aKx2aMxr(}5a+$q}b`04HXdrqe)?Oi=I19Er`!l!Pef*h8b3|Da{bJDQ<DEec;xyq(hBZ&XaX`R>;JU@t&V`Jd}Kl6Z&Z;rH%XS0|1(Eu+N3S@&)?&~e(Ri?y>}XPY_G>*<PeLC)l45WJC-XupzGLX#%*Nqxn$A3Ewicj}p?O@EhE+FKO?<pRIVIVqKt(O=e8zmXCtqgN76=zy(zAB<Y9fPcE!O17BRl>N?Rf02#Fa*@d#t^2me<0@kntnf10uhA~!cJq@iCLR77>r_wyj2lWRyC;k8QK7h&<UY^yQo#zy`(0VB^Wt_eRrjdIwXR_3bzN7D#(q(z73yZ@ZQIlbSX;K)b1K2R&KgmdRppE*uZN0yh<IfsoWalYE%gf{*_w9"],["00100000010",5,575,2,"c-oCmTN1+{2;>m`6{Y_PRquZ_r#y5*(oEYO5m}ap0Ez)ud@}G5ODVxOXd1P4BuIh#QFfY~5D_3}n`Q%#PK)^qWqP{sF(w)^EkhYL*PG*)rik%vtBU@<0__*_7dgeYDaAY$x-Fo&Tga-OJbvb!%jVc4wut?l+nG7&*%^MR3F;v;Uf5OTH!P*86)Udw;A*Q)!4pfaFN<8%%uLyPo4)tZ+_J81-Ao0Y`3-&sKo|"],["00100000010",6,705,2,"c-no7!3}^g3<Es`U&mPh*nhbQC!q2`;;On)d<9<0=a<b!6-n@0=G;v82!M?T-ot_s(QhcE{-aE#m!)#oek^@lo0E`bXSgS4hsj2*s#DT_Je<u1I9e7T"],["00100000010",7,1001,2,"c-l>i!3_W~2m%?xK9T*GB*pg8UW^<j0uRIfYt61();-xIkO3p?ASvGMdFIi<NqGZn5)b("],["13000100",2,490,0,"c-mcy+X(<L2m>>Ozh;2C|9Vm-MWlz1cp#8yG#_T$cu|YWy2U&senV0}(p8iOeG>C5BD%!|y2uVd"],["205000",2,1001,0,"c-kdO+YJCf3^9aX2I&6t$yJZkBLx)s8rB$cLk|LcKTC3%8*jsP%se@a2?G"],["0020000010",2,350,0,"c-muN_{RVOA`n6Z&XAP_i!;bE$jX7B9EAH1q#nu!$$|g_7{i1>=Ka$_2D(551P~GcA<+y&"],["0020000010",3,410,0,"c-no9Q4+);2t#uS`&sb2LhpY%rv~eG*QxtvA|fFIq{f-BqNapxZ?GA4%y{G~^79JlYf|R&CkeZ-3Pjd_&kw31^mFCei<|z*S(B$WD{1v8rBD-QM!CPtjcOtG-P0U$r%n<sz~RA(eyN;x$H4l2B+%*Z^Yr0%UH^<Kbp"],["0020000010",4,590,1,"c-o~>S(bz#46H-+FUtXBaqcj7-~T}Uh9pE0cr)5lO4v-L3Iqsm^cYw0c;GL1V_@gmcVLW#b@x*Ey@tx{eXm}7=e@VqIsZP`S(f?KkfgIpLp+8o&R{>{ch!?8PlK=4pFi!ESs);^fJSh`67B*(zY;nzOJS9ErtjyB7!V_6#V9>57I0vs0uDK^vwAnMR=R`)6uwNXL`>s?m7aB-=28~GUr}GkDl$jbr_j}}>byR~*#+^bV>$t8$B0@=bvxD$H6l*HrzvXxgDjR)zVaQC94ncZRXT-o<I6-~I*pSe&Qbplw4SFz;&5SlX{vKjPHKxzstvTXJdVHm7SDX$Q4T6AXU^Z3ux;htbgVdbWws4?J~`}YcVu4LzWaJf?2BuOquiv_toY6?^Q{r{1CcSSt^"],["0020000010",5,700,1,"c-p;^TN1+{2t`>$f5B`3?HcO-x8zjt5fW{hJ|@R8AqaTU00;^8j2^h9nb+o|1PGMha2lthm`k=0i5&dEJUbW7m~9v55E1^4mdurDu7bo*Z+p-{+lk6oSV_#{W+<OLDN_900{9a^=SzKKxwhXSUIzFT@pXcYEUW&AAk%OUp)Pd9tcNo{qfJv|U#f5;a?CNg^*%JKpZ^#C5Z5Q4P`%IOrsi=KakXN+ZoenQ1%fy"],["0020000010",6,1001,1,"c-nQ1!41GL2m?Jtzcv%l{ij1EB&|ZFTpqD4Fu)+Ne<i2ButPQ{KnAlKW#mdk1Uk&QU=Ye@GgIo`^@mh33&y2f5|7hdx5kFvShXbCY8j+;clZVz>46p=xRY0uxxZvDYX=@kEGGB"],["002104",2,1001,0,"c-louK@tE!1nLp4_5W8kE6i+>1Q2+22VB+Fre@>+kkmbfbMl4<CMOj>Z%Yj9"],["000001000000",2,140,0,"c-muN_{RVQA`ntU1VsIll><@o^70HIhCE149x4I?3}En27YP6WK<x=I"],["000001000000",3,205,1,"c-obb+YN;<2!<KL*CHK37^Ch#PIF4ZUW}Ta&j=WPF0}wku66?>Z!L7T5JGXm+{BIu*gx@>&h80!j1(hKBp2dc3oo?|>SNG)0#Srj@{)>JIk<5gX4QLa31Ajskm5_w0euJLV;_;M24o@+F^je5qH8<#Xr@lDkB=T^ixz#I{9(^}60yOu$hDwH!0mrbvVU&P^;cC=PO~edJ7@aHKlk_nQ(0d)"],["000001000000",4,340,1,"c-qB~Tdu+|3`A!U=>8Gt23kL|3)ug1BF1rPfm;L;NSvsa9oLRMK+y1#9S`u=_5r=L|0(6ryA>Y(g?A}9(he=_SXuV7_dSLoOetlvGq3x18~>6c;kfk1ah!;R6_Fm#cN5b#sh9zkNmX-KvzoY9c-+e*VMXIhSZMI*r|YAhmSw#jV8g_daF!s+m#Wt-tT)_D;dyGI)z4__lmZA$xpR!nwP5#xKZIEo6ZUoMb<-<KEp=8y7nxEkoiDUYWmv_EtlbJ%Pv;AlTw16"],["000001000000",5,500,1,"c-noA*%8Db2!<&luL9D52kF1G%mPM}b!YZ-IOO;h;Ni0K;((naW>QL)5C2O_h!i@A828yh_=j9XkX;|0d)v3}NY>xUZdpX$LenP1HgVBX49%rQ#JmY-Vk-iB&YbN9<NLE9SsrY~e5s|BTHEk5w%&Vlud3DWZTQxsW%X#OXI?SW)zv{CgT{G!_y9u>DoX"],["000001000000",6,630,1,"c-mErK@z|)2m*P8J&KzDztIV?hqSA3Kt|xwnh%CQW_V7=-AT&*q?}upOj=EbKB)jL7$QfRRW<5vLajHC4I$AFtN"],["000001000000",7,730,1,"c-muNK!AThh|EI<VhsO8L_~lpWFbHfOvuT}0||LKIRyoI1%-d|{{Ud)3yS"],["000001000000",8,1001,1,"c-l>g!3_W)3<4RV`n$USlEm^-LO2N0lVyL)6;!;|9?TDj?hcbv510#Ta|-M"],["0021003",2,540,0,"c-muN_{RVO5RySeL<CGiL}X<d<bW(7mIDG=Acm-7_y=MEkvsz!%RyAgBjj~3001sa3t<"],["0021003",3,1001,0,"c-mEsQ4WAG2tzr9e$x6sy#MVMThT>dHfT!6BFv0$Gkfc84XjecA9BhB9H*ymz<s7|pdG*}k!baB<el}FH6eV-0|CEVJLDoeM*S_oF-GZBoi1vk>H=rc6xs"],["00030002",2,490,0,"c-lpb!41GL2m^13esKm!_a6_{E~$D5b3zDc!X%f=ndlN!QFfao%6({s@ijv^%bm`Gm9M?;kNxWlIQjuk_76q"],["00030002",3,595,0,"c-m!)(G37G2tpac-wFe?`)_9s(|(xTGZG^JG=)h;coE|j$V@CVbAZH3+G?2ZXe3!kcGJq{#;%rrI3bVCbN2oKDozfv"],["00030002",4,1001,0,"c-obYQ4WAG2t#|3QohyuACCxRE;IU}k8O~$5`ZGGrbj)sMGUST_k1jg(c-KBHdV^wU{X%O+28}Lu=W+L8B7vc_r;RmIEu>$n*&rt?~*ZAijhq<*|hy;KTa3iB8v"],["00210002",2,490,0,"c-m!*!3_W)2m?EW-_`|i|Lurv@aGYZ!ULcY##k;pY6>7hXD3OZ`_T%M_l((deh2J)?fN(;s=5H(4d?"],["00210002",3,595,0,"c-n1DTMob=4B`;}_VI7s{ZD5`eJpMnu|f+0NOYX&rF<?Z5CQl&^2&1Dx`?RA@Trz(uL>VYSEMbfBSm6L@r%Ao^g(Kl!RNYaz72k8Ggg=<@pt!HYY?qnb%X2VX+?`kiEHN~_VsYv4NrO;Sp"],["00210002",4,1001,0,"c-m!+Q4WAG2tzr9zomZby#MWp6z8((%NAHEotX%m%hYc+69K^fa8KFcuBBKlC@B_uUTv6X2a&FCFlsYr%6%x^DU?E%NJjk*Hw@P&OVbgeUn_*pBRPwsxBb~^Eswa~dIPS@9WD"],["00106",2,1001,0,"c-muN0D*u1L>NRwfCPhxtSkT{4g;A"],["00007",2,1001,0,"c-muN0D*u1L>NRwfCPhxtSkT{4g;A"],["20300000",2,490,0,"c-muN_{RVO5RyRzLH&~j0tN;k2GbxQi^P%p2UQ~{CkGLLU=SrM2NY$1Nih7=($dmK2LSBS4L|"],["20300000",3,595,1,"c-ozfQ4YW$2t#`ae#=hay#M9M1eHu<_OTZeY%LXV3~vmwIS>(?QBSJcZudd1I<A-chOP^ljJi~84^E3KIJR^WwJFX-!|n{PPv#f!O0qY*wDJwgKkh-T?No1h0P&R~C;"],["2030001",2,540,0,"c-l>i!3_W~2m)^izpy~}U$1G=K1!m81Yr}+rfQHxf;$Q^ZRU6%lI`|EHxl^QUh4qdl?o^"],["2030001",3,1001,0,"c-m!*NeTck3<7;buloO2hQ=&V=v-V91We$S&u=)X+^UVBBxq9I*y1B<M56z}eqtJjZq;L6B1-4N!R`Wx*An^"],["001005",2,1001,0,"c-l>h!4Uv42m&d>FBD+<Z_f#8=H_?^D*&z9yJm__F%&_Hznw+%yrw92p@JMC$-#!*u*Z7p<^c!g&H0ok^8(HX63G"],["0010004",2,540,1,"c-m!*+YNwF2tzxBzc7Mqq5Ch?czIr<Cn+tV0U(^5IC8pCR0LSkyh&;L)Y#R*P*EH7v5ZrWA7^8>){f5d{%OVzfqU+l4x+;<?6w=eT${V}hcD*?4EiW="],["0010004",3,1001,1,"c-mb~+Y!Ss2xEx!)4&2r%>KLiDnTB!@|l-}Y!PBfPp#gbhSg^cLjJ(1Di=)TW=9fBek~OToFW4+rKvA(a8|nZ6^GpTLap`PVn-Sxr*q@IN?XQ#cUNO|67#-5AjTAl!g20LvNI7GqO^>q;*9QB8()QoBee"],["0002000010",2,350,0,"c-muN_{RVOA`n6Z&XAP_i!;bE$jX7B9EAH1q#nu!$$|g_7{i1>=Ka$_2D(551P~GcA<+y&"],["0002000010",3,410,0,"c-no9OAdfA2t?-)Y~{1JdjHEcLTOFa)R*uHGXN0OmI)mK-F??-W5(t@rjAy2g>xc|FRCoz0k{<r2`gS702>P#<7WC5OF}X;onLl}vzN?Kk2Pn|tdlExkNUTE0nzOqSO"],["0002000010",4,590,0,"c-n1@+YP`V3<Es`{Uk91l>MhewNq8<>ky|v;s9ph&F80~ZB_Ks{obVRFcFbh{UUmJ)c%3xL8mk+prZ|mWE8+Nnk3WWsGMs%vQm0#Ema#@yO{F;Ln{!("],["0002000010",5,700,2,"c-rk!$#DcB4D2BG3rqrv0g~DLGoTFOk~r45$`3!>Q&S+Jqjdlo5i?c|UU8>oJo$I=N$=L$crs&HI3YOakbd{T7>gf(tu5!XwnR*q7BlOTWG-W6BwvFXk1-pK)3BjoD<fTs#!v=`BFO+m+vLRh;?nGBhuN=r_1A;n&KZRu-F7=$vWH^$$pIu;RtfRk1Hx~DYUWz#w|w_8#(aADrJeo;Ap|Y^u(g90CKgRw&THgcA=GQfVAABU;Fw2H9lWLrOWEPFJ)GZbZX>!*&dPkQEy7~C(~eI|;yd;@zoC{3VY|*!<@X|^7dO9Wd#X(`$4%{inwr$Nu|b!rnX8^O%6&OywS6jbgEwta&m)^=dbingogW+H4;!I-T5o<L(^talk?J03)4pH8W;rG;#PR;epTQT)_Dgv"],["0002000010",6,1001,2,"c-rk$+i}Do3{(;MMXmtXu+3cm9ca#gz&s4tx#W_Y@p^1w^jeUB$U!I<ei+7IltHL~VIp35SwuaA7PC!PX6!7*h~W)7#pK4u7&-!b6E?e^{RDUH+W;X`%9pFeZXj#rOrT)uu*Q-8N33>DmQ-oN>mjy{O?LMjv&dxNp#C9er#y!drnzRjQLUif6(^BE{yX61w3vflLF*6wAZS&e__kT&|A<(BmGDoLFD_>4k0NXN480Oftz5ww-I!O)lcHfys&PW%Ue&H{)HPdt!|wzGG>p&`0v#%4ae}DYFN+zwxafSH_MVd-b+4T4=VrGMPsv{7>|E)hh5iV5Luj;TPu{scbegB_iuyiC_4%>AMcpgN?$<Ic@~hzJ5{rJDd?@5G!dUy?@L6nc+_>@Ecmm$(Y<2"],["00100003",2,490,2,"c-m!-(Gh?!2tzZ3zc2#0gLVInI6-JdeKbwe9$W!KkUO@=j6j4Cg$KlOsE|EYnHh}=?6>6N1V4;lv*Zgz^?t6b9$lh+h}PdlSD~F+dGkJ9(F@Bb$2b!AF?=~IO&M&Q7t=l`R{"],["00100003",3,595,2,"c-n<fTN1+{2;>m?mGlG!yhFVIiI^^EQk_Yg-GN|O9!eB&n&I09qZNfpNxvw=F|)%$Qwq~xF!ANj@9unG<v0Ic%zYLwMZAwq=wX593DYb|yg@)!yH^uABXi_|t`rpYKq>P$>(a7%sN`-FG+W@=f5PZc5r(<_L@bcBWJDBHP)vgur?u}4j{MNr_au3bQB#wtFam3Ij$0z9p%|}{vs*ik*1~@Pm^DF="],["00100003",4,1001,2,"c-m!5+Y!Ss2xEx;TF?bz=>D^DmB^*dweo>wJ!~el-LD&eeBNT+i?Dw@sRF9B{426X=-+fiEWqGQEHc6jR|k|vKb<jcd{_1SLEUJ1JotW1#o?|f$A!=c7UZ$_v5DNXGdY!2uN10E>kW$48=3"],["001000002",2,440,2,"c-m!7K@Pwm2<szug(rZ2Q1|~Ak%18BvNjY7NCXUlR9vayj6j44${BGKW%7lsIlznqW!SqxTKNa#&n5Xo6&@NZyQA<BIqtMpe-|ybT_LGkHP{p{vHXcq=v#ZQJjU&54x9D>*0(2T"],["001000002",3,535,2,"c-oCmSr&sJ44gywEA0s&;S6Z+e<5D804`5$XC&(cBA}=^VnUscl{!gbo@aEsb=-y!YCy0)o}t>HO4q|8tKaBvZt=<8P`gy|+V1`v^_SpXV~Q~*g?fvKs5$aZB1zctp*08j44#PxUA&U(!+zXF%AAQ$@aDj-llcO^tq?|!C~+f3M>aJw^$7m=y?;=dvRBOVU_LW-?{mair&(TN$ksdhKHD3t$COUUDT`oTR>7w%#Zs+kzOJRkUjG7<5>zh"],["001000002",4,660,2,"c-noAYYxO92!uIA|AKe{h4%heGt0wmY`fjh1cez#0h|GM9+M3=o1x(y0>YCzh@iljCUgI^U9R|BRCpjE8GefpC`5u7%<eU!UR!3awPx6i%(OU_0!%Spq<`?T^XnICYppjgMijASRa8{>P<t{>iHJl=RKvT7q4(3Hnx>Q8xh1INt6%w;dz_Es1NrDLc>"],["001000002",5,1001,2,"c-m!)%MHLV2tz$Yuf$A{X8++(ZE{GYzI*^<1Ez47Zg>CSCIo(DN*%(HvLlXPLSe5ZklB6>EXo@rdZpvNertoIA5(QFl?CT~&C*>T%On(U"],["00000100001",2,235,1,"c-noA*$u=X3`D1h{ly)usUmUz4Oy8nK}wcvo)3Hs0w5tiBh>-UShR+dCLqJy!>lU9LTOEgXL4NB+U!f*74CqddY`@W751H^PjK3zyuFvb`w;z8y|O*Ai;;OQn;ZE%0O*K}h`ea{*O1fLMFFJ)LsdA0"],["00000100001",3,280,2,"c-pm6Tax1-4Add=>)aq<J0}<;!1q6pYrDlGPC{y?re>vTS_nO`j0okh^&(wPrk!6da+xNYlT7j^$8>GpX&Ri%sY{8Uu2!q%e2g6V-%pS0pwjRjSGiXHogCjsxF&L|LYv}h$n7ldwLnQ|HJIuT=Ua_GmgARS`AK}Ag1>p(dd4a@e{)cLzrj_7?aChKj?q$qJX^_PE4h|_SYvU6{m*CTSNSjES0_zH+(2IkS-fQAu9k08uxTt%vGt+zi#<Opt5Bs>1E}*d19)7kL1gu_?HAfW<L_`M{EGKnFo-BU9-Ug&AK>H7yo`JK6Z;zHKko~casNlm`r^lae!vs!%&D*Q9aFedn};@6`mKUH*}h=8mz)J^RiGh6$hMU=CGJBYCwocs0pRh=jH>$e6_phj(>MgxprvxH5ufUi!>JH$6)Cxmb0$=C-ZbsJlfLvvXm0rA2X>8lM{a&YBJvq~-a|y^XxyQlpHDP}q)qb%Cv^)cQ_C)<O*f6H?*iilU)5O>nPcgka;X}#)|y+O7c=c0;8XLVzU|w(m)`vj34bHuzt*^*A$H~rq9m0v-+mT@-745LErv6bXfwm@5FhKl0`d4t>lOI_X=7ewNfelw_sFFh&UkzC!&jK+^chwD2O?zstN"],["00000100001",4,400,2,"c-qxeS$5kn48$S)D<>DQxakDus@(rPdL4kEET_s#+UI^0lL1I91Vz#zV%g|hxzOdpnG=NP6HTXi(^VGSCJj&YC(?_r*GJtnjgBuBZuHKBcj<P0+UM)ry?FE3@f*Fp>vWq%Znt>|oU;bI_cq_u|13RwR%_1U267VlFJ$}Mx)8z^wrw*O;+!MUZ}PCW*$7zJ(&PN}EUBMAVCMZEB-a7#ceCG5*fWgGO#qCpFQ*O|V*wKGp#4V14#piF@BSxZoTUMXKS}W&PC)@Wc*W_WdsO1#0l$#ItA_ozvV58?ss~8-x9?nWj6YZF$O`zzDA*nBA2Gp*?Abiy8zn1uYzc1*&&KoE@EGSUbL<6o13v|fm)ZDXL0WhX>-cr@`()i~$ze^8x6o;O2Z{AK`qJq0U{Fex+VF|XtYhAXIU)Z}@J{ekG0ubd9_Ygw7+dE9URtm|VD7wi3Uq`A<cLIdRZF4Mj~MjA`gh>lIuBoT7%vC=6~BvrNprA2V^F(v`tvM~a!l-ie{^Pq<(Ys5Nd9lQSvoC;j)S}|d~Oi1tYeG`e>tUlEG3s1YpXTJ)?#Xqj0pQnNttb}36gV+U@8<7*J4I77E1WZME&U?z%?~xqD+;z7Hs$vA_Z(~=elNC_`7YGqi3mwYoK{otl7g^ou#Fc%01?KPo;{Lac%cpTVzsg2`k1Yu4@8E-W~0Pxic1}<|oZR%s)~EWlU?X*lp`MY>zBEhfdEKA3ZB~)Nc13<XAdV6%9Lp{=FJZ6_tE@nNJ7z!aDP}_Y;FdPO5T;nn?011YSAgTBrjf?2)6Tadlg9b5uAL!n)R9%5^Ys"],["00000100001",5,575,2,"c-p;>O%}r-2!uIAw^e(A1kn2*jaLRtUh}ibrk_zWFrX3vqchhCy?nkw?sNyj6}47Mp$EY41$D3V6MR4Rc-Zs&B5&So>rxJVb8b{BwbEZPoY)%C$Cec=$?A%IIP8SZ2(ySVR#inZ46dg&H9P`T;ZyB>`Z(jF_z5u`xoS`MmGG00=FPk8kBIb0*BJiYvfU%RuCrz)&Ft4}&?aGDg_RYzjJ<Q{xpwjK1^abR-v"],["00000100001",6,705,2,"c-mcxK@Pw`2m*P8*8=|kkEV39N!uM|5+lINWIh!B6e^9GE0B+mLc=|zKw^gya!0m%sofqbAIaI|281vU?*"],["00000100001",7,1001,2,"c-l>gyAc2&3_>$Rv?F2vAvwueC<UKK#FIk$XQn;x*lx?e08}-MCY$5{lM;jjo+b=f"],["7_0102212223",4,1001,4,"c-n1^TMob=2n6>c(0_Ubx&N(9S!orLPJ;3n5g-%wBAU5map4c$6Ae8=`i{+HS2W04R0L{C6|-Q|>?SLNed<Z;+qz;kt$8TFtR0OtI-ZRHJe=V?UoblEps<|>c&sGA"],["7_0111121213",3,520,3,"c-rNXK@!6t2t_$WSGtG4kM}=Xr=r1Nw5jc)o4lDMpu$H8k@76>2a)p}A&hJ8Yz&dEiJh%pjFD*#W)>C^^F_hwQ1t=m9*~1Hl71sAGN~$8Z4)J_#ziRhO0*P|G&SG+bjdfU57pFXy?XI{cXjmrEMJ&9FL$-b%5lp!Ig(SK8`CLt8`YK-^$+AE?>b{Wo3{>_%+ON8BCw<XqQJA=n3Os@9e!$<yCt{yH(p@nc`y"],["7_0111121213",4,1001,3,"c-qZTK@!9u2;&`c2k-0upT=wjMO>@xaWm5@5@Ha501=6i{u4})<-~wfk)(9T5-msLqOOQI@}Wpjm>Krq1pwJm8AM<L?Bv|ytX$bB_p*%v)_MbRbQ8SgdI8zqm~h5iZ{HD@K4+@9v~}g~MjP-Zns{Y*^`=ki>dD!`@#r1m9EOS8=k<)e68PY18}od}oa4Yh|AA6UjDB-7){}SGUHt{_RbFc"],["7_0102111213",3,520,4,"c-p0pQ4+%-2t@Y~{gr><3bFS;Ri^^RP-7>V_BrAp$gY6#^7sH!mMDczcd3__mC{y_>*N^`;SLO876D>6RCMZzT(wmUYl^2CSq{gdhmAJFb@%lh?fPawS=deT=j<>f!4Q&NZ*s*Kw$rT)aQWM0S;M!V?%Tq4kLqD!`;GpxE@(RS51vLp2Dx4%KlL2E0mUa*%K"],["7_0102111213",4,1001,4,"c-n=JQ4+%-2t@ZHkZ++!2;ToxOck^>nb<x@QCJXw1$SRxaS|>#-95=MEXU#WAaZIIi8*!LGWg(`2O{EmXBX^|D+=f!qmV@vJ}A2C7176ftG%O<9jU31rH-~Qv^UVd&Gj3R&+gT9BU`2_rHo-9_u-pITLXG_%<TLR5K2Q=!!}ggQ?1rI?U!sJY{=dk$wH6"],["7_0111121361",3,520,4,"c-pm)T@HjG420(p`zr6Wdj!kg|59cP6}SAvsL6grp@nt^fXr6@FTh2PWf^nsYzSexw;Zc>Kb+L`L{N;R)PydXxI1Mrzc*%ZrWV8t0@JLLwX*iEy3gR#c6`k0QtK(==lv>iaC57gid`yhO`VAG40bnyz3qAz$-`q=o23P!GV61+L+x6xaHvWzCY`G>r_~VO%wb;3Dj}t`2dUB=(pbCbmu7r)Op*U!eRKc0O4<1WN$+_}"],["7_0111121361",4,1001,4,"c-n<fZ5D(e2;?H#@1P@y_dgYH`LLGKcE^_(&cGl*f{5fl-wWIzQzo#DSc6r{iY3M5H8{0yt~-^Wn);<yK}2{5W&o0=h{!%Vh=Ku80G;ePP=;;?iQg})4#~P}=*c@6HJQZQnVc7O-m2xkbB&*%@IbWh`}qjtQBusUo!tV=-2MUDvnT5saYCdz_uiL&jbe!V?uR8VgEN-Q#!vE_{OK0P7^gq>a3$F+>O?V@8vb3<9DM*`D`GP"],["7_0111121351",3,520,3,"c-rNXK@!6t2t_$WSGtG4kM}=Xr=r1Nw5jc)o4lDMpu$H8k@76>2a)p}A&hJ8Yz&dEiJh%pjFD*#W)>C^^F_hwQ1t=m9*~1Hl71sAGN~$8Z4)J_#ziRhO0*P|G&SG+bjdfU57pFXy?XI{cXjmrEMJ&9FL$-b%5lp!Ig(SK8`CLt8`YK-^$+AE?>b{Wo3{>_%+ON8BCw<XqQJA=n3Os@9e!$<yCt{yH(p@nc`y"],["7_0111121351",4,1001,3,"c-qZTK@!9u2;&`c2k-0upT=wjMO>@xaWm5@5@Ha501=6i{u4})<-~wfk)(9T5-msLqOOQI@}Wpjm>Krq1pwJm8AM<L?Bv|ytX$bB_p*%v)_MbRbQ8SgdI8zqm~h5iZ{HD@K4+@9v~}g~MjP-Zns{Y*^`=ki>dD!`@#r1m9EOS8=k<)e68PY18}od}oa4Yh|AA6UjDB-7){}SGUHt{_RbFc"],["7_5171727374",2,261,3,"c-n1>+YJCP2m+ad4j>D3|IJL5KE8TJA|Q}xtRz7@>xnA6HaVgIYNG=w?&;p;Mki5ETNQYp()^PPkSh|V"],["7_5171727374",3,500,4,"c-pN}S(dCI49z0?R~MkJp#m(T9QMBs&I<`c6tK#EeLa9&GA955p7$SsbQ?fp7+@U2PW<VG_2_XNMd}mA874ZW0RBsu{XEYt4PR5sLbCHT1$k|QOahUCUgY>1zQZqZrI@Q2rw~dc$tPh+3ZEkIH@yE!@)j?oF92V_=PSPmu-uVk1HhnR5NqNq^MKC-aL(by)>Yzkv!Zjh;JnLt5QB@BEZ71A5=@3Q!iS|;40WTV5x6RJqCQiNjDeV5sT5$v{2^j(#Ov9&vA?jF=gPVkkP}5rGr`4^N>Rm1W>t5&s=dDCZo~p&LF@>dw=xh?Mb#ZWm-+8m+No~#zq-(yc_roIWbv}fV@S_F_v%h9uVJfO^6G4vaXsr@q%M6CnWW-E^5lnN+_rt+=qp&ab<=pS0kYHieuowIwF%PZ<BEo5VfXC4*2xl=`xR}LaqP!&=>Hmbnupfj+xi8PlFm({yNORb)UozuIFj0L7yH(AuN$Ev_q9f=aXqsivppn}f3}%gh5"],["7_5171727374",4,1001,4,"c-n1@!41G53<I+WRQ(bs3_<rF3DpU$%A*HJ*jy0VnX`Q1$nX|r-F9K;cqdA&%da8NKlh|lAB|E|g{o#~3@u=hEx?w?%-p#}+`IRHj{=xcV1uv{3j_u@K@4($+2Wob373y?T{p$B8|4"],["8_51818283",2,232,3,"c-n1>!3_W)2m?C@3(x^{|ILiFV&cO~pgAb8AiN_2Ve{^jXsdfBG$|!h9P!`!q6RCfOC@iU9P`fxV#^T("],["8_51818283",3,200,4,"c-qC2ZIXi^42E-v{c8^(dxaLkJ1FS=ufc3W042q`wL7y<1j;MqgCYPCV*dq9=(-L%sOd<Q+O1l56R$(o`yPNB^>I{a&?HoQzm)=|6m5)_JY6ExQ<XC4DF9QnKO(f%7%FBEV^%Nk4+#K1ptXJ(YFpi&zr>jEc5N1{wL+q~LD?GY4O!6744FK6XtbEBKCDxpq(il89^+E-34CtoQNL5!fX|Q*#+c8pfDJG1#(1#DrXj*vXsk!``J`g>X;J#4%*nrOr`PZ*!~Qm=_FveO_v6!Sv}5)6J$)HX|M&&b?V4(4Vw!oZaA+-@bKE;8eW4|vQ-hiHx$TubW{NuJST)n{5w#Vy@orb5tKxbz8W5Rjl0Em{mrD1(-B!sY18p&iFYjF&U!v7&iGIRDjo8gu5ad)2JTGl^+59gTSOJy=gb16k%JtMXc;UM4H6-L8X^+@-a8Bi9+I32#`~z*|arg"],["8_51818283",4,600,5,"c-oy*S(f8A48$Sw+ns-}Cy2GWZ!p$wpTdjUvX9;`RRAf`OJ?2+Xc7ca1i>O@kwE_X39XM0d5{lL$Ir(nV^6_JJ|C34vt9+cKR-v%=il-(n?qzqk=X-Q1Mg%dvR?mTqo0{28#Anamdm+V#<{v*_FFJ+u?3n(F2=T8p|h=*YeR*yd}zU{C!1}iZLZyyxX``kE;1c`=4ze2VZ-WNEWCv(mbAI6+RNo?X_UE)^LKq|>(|=X@?Yexw6E4PcQYIpI?hKrSWy&jDA6X0;MuTa&gegz4QvK!jao5kN1+`j+9XLuk|cpnC88l2TAU;)JXw;)X$HyjECW__Q$m2?B#NieJc*7O5R&7UZ}aUo$85XZqQ5&iqT3YsG|RVK%+5Msr8xxW!@d!Ai6l<_Dmx7d&QNBCs5T(SyqmF!JM(n<P{K8_#IC4EjQ1-+sLq#>JmpHCv{I$%aQd$amAKW3g!!PeY5O$D<o%vyW!?3#%Ew5EP!=|#9F4ZeL{TJvk~f&d^Pz8quY@zv8~@VImz63q9Vr1$aMfD?r&Gl*xdUpsHXm;!d$7oC?%tTbx2=51R~)eM|Ad*owvtU%>s)tY4EsbRMPkp(sQIC!I1%2aKUYi|aA5G07v-+l6-6nsgZ$d<gtG!8eHe>r6!}F_l#T#%u8T06>fO1yUl-0S&m)dWp6sG5!xe?uwYRIfuA8Q5+pg^}Z(y`#<!9*9b|PKZv>jv*Ark6PNhOAYAl4$=elJp1Ma9ewV$zyVT+Bf=kLttz@XptDhkb{3z?^<9s3~<s7U`I<wd^dwihvvIm`#w4SjD%tdrN#5;@x?uJ8ECY;V@|;4hO?4NuC8~;qnSd={2~ks0Etrz)@q;z^tUPJaw%#@~sG;NKqDV-fAI5Xq0F>o9a4U>8|^?@;l5g7b{=Z1XUEz-fE0?!J5F^wRS;DEuR-Wjyd<LnpQ8+P>hP+88mF!6WNT}cs;c2CDH{_!7SgYeRXV=kbC+neI-qc+bH?<m0DUY7UR<lPRd&=^!AidJBisKoY|l6r7WtVeB~1NTVtpC<sJ)7r6e1sdclyJkW2oD>>gf#-gfa)j97j4RW~)iNUM$Sjtuj~@io#THNT_!aree{w<_36SEJ$l*P?$B6pp+j>GbR4O-;$#HawAjas2i=`&Q1EzW@F{Lt)ZiF8%lQ3Ws);VYm%9jKd9bIvr2vGk%xTnOMyFGvsnPL8vcoVehp1m>RZ?Dw>#aBp(>Ct%d<11cxhkyF+g9-EVj7d`5-GlS?Px-#kSxJ@i%FqM^6cnu!^1x)xhN-|ojF>OZnlra0>f`u=E@pIM!q#i~TUt1I<Nghjy7*`EiS4ku*}iBN-R1wB^|z9L_bRl`ayKD#nIpgs*i-|y7wzUjdU9~={kxv9mRWKY>*BJObg7qJCPI{"],["8_51818283",5,1001,5,"c-mcx!41GL2*hp?4)`V^-G4b$NZU^>1V%E@B%UMqILh}C$k~6)N#?03rQNrsWYq+zP*~%H8hox5vBwy5mej<)Zb|bG2>"],["5_51515253545556",2,1001,3,"c-l>hfeipL2m+ad9{~3ski1fxltj@3VC1up!KA@HxZl$m%1u5d_D!u31e7X{{E{nL7TO&tblQ{k)DQhz6o&"],["6_515253545556",2,278,3,"c-k$B2?+o|48x+M237;--`Ti*VU#uul4ep8npLUw?T$pz&{x~eSneT=$1hdj4IicD4A%"],["6_515253545556",3,1001,4,"c-n<g+mQqz2qcL6bpw#Q6h<bA)%*jomWL?1Q*~V<3N{Tm00BR}2d_h7o7@?DN(l~VjK7yNosrb-8&{%fd9R!^WXyrWzSz8CcqqUx-(rqQh&as77A~3=>*oCmPi~x)`6ykmCOWMnO0Smpn7t|ItkbDQ@6H<4{V~6PPwSKL`a{K@a$N<=JlW0*{=?mgag~eHF3wpf2LRX*e?TLbmJCrhj{9~jsvdC5a(Izh3PhYVXBHKe!Qgoo8_G7v8411Jz_sGYQfFW>H_xv}7c?g(ZG${4@1a^&KlEV!kaQ(5-jE7qY5OHa&#zXz?ZCG)ttnL4nbJe8Z$W+6s_O|yyw%p4?qbwy8fo*S7xQMuM$R`rd#;^8"],["9_519192",2,440,5,"c-l=(0TP2S2+K$OfcOU6>L0YacR2U@-U5`(P#`3<1sW7u2R#~nhEuk|)jqo0#y?~XM?{>A41xSuw|nhf?1DH8Wt#dQZJy^8ktnfd>(t{z^{g}LCKTvS312yLdCWxSCLhy^jHTG~)-w^eS1vNjvZfTuwmYg}+jIse)bk`qJt#C(SiYLC+T{b-;R#ia>v|Jb4EO!HzfqVzVg"],["9_519192",3,520,5,"c-n<giIKw~4BSSN0)m|qVm@CDF=Vd)Dm=H6z_Ihp2@6TP=)nLYD-LoxV?7<A^^DU=Fx#JaW65jgOWK>P7k8mJy3OF?9PKc;FBu=Oaa^5a9xgD|<(kza4*$u(<+e5KV%pJ-!^kS`d02c2H%vX}K9)Z8cRL-r9fi4GUoLjF6XSLAx-e0Mp&v9R3h={ix^-sD@7Tt{xSM7{qnH~vb!>XSfigaD%en&zDW)`gA7j@LQc^CGqc2!YiU!t<qFy}&tzZgc+dT2p+kBd7!Y*U0wLj_6W}OB1*nGM{@1i>kM8Rj-ee^Nql=Y_kOFr<U(&{dL;P_T~=9$h1<RoU2B)xrLUBRS7&KA#kpV>yr-)x&7^X$EKVrQlW1nm1Cvn=j^@@IZ_I@TA%7vgKRciTO7O3Sj8MK%?&64h#6DYc4k{LZgm@KPW3(Xj_*S?+i0(s?npmhzg*DPTj?CU=p=76nzv2Mos@C_w!!Yh6nd>nYlOy8*jd=QhP3fS|ZC"],["9_519192",4,600,5,"c-n=IT@J$_41;}<qV=`p=L(~+``;*<LwVS$N&759Y#;(i0^bzGc8j*cwPkwMJA0Hslv38+zwD1VDv_gdhah`_T85Pu<mWT@tY*s)queVvL#xb5*)Qpb%b9A5DObJ|r81+-)F7fNGIIr!3(23Y4ys1njQjjSJ5!{ey^lV|tI;;PXUmf}Velo("],["9_519192",5,680,5,"c-mdd%MHLV2m??rVm{|4*?&5#z@cjUxEKq7CVUx00(@1R&OrWdGbFjJ)T6;CJR%(tk=I(grtNZO?|9k`k5>=h"],["9_519192",6,1001,5,"c-l3J$q@h`3<7BcLjOfFCK~s_H2_2KjQHHR)r8cI)NWFh?XhH(3e$%JLB<Nw"]],"aux":[["10300001",2,490,0,[-1000,-1000,-1000,-1000,-1000,-1000],"c-k$B!3_W~2m%?xFD%gRKb|Q{kAz%MpfRLTRohue&?cK4O3GVnM&)J?JD|_!ng`T93TO"],["10300001",3,595,1,[490,-1000,-1000,-1000,-1000,-1000],"c-p0p*%5#s3`DmGezU1S>AyL~9G;BehYym0%|QU1hC2<VQ&3950MAsmmxw@waUyur)t1*Nz7gAEjTlYHL7J+?RCU-z0`_X?R+>KA@3}mg&Ud{Te`?DdEI(M?ob)I4d8^eeIiyt5`wSbd11y;"],["000700",2,1001,1,[-1000,-1000,-1000,-1000],"c-oCl*%iPb2+I)u!UniR?fx6(6-3m}#)~5f0s-cok7q5THnY|QA{Wmgx+;KXgVm=%RkWH#+gKhNNHLTiPs3tUcq@rw#>2h=KV}`~IBfGB>0J!;OL-8iunNM`d&Q6Yl-|zYxd&eoEFY_UPRsfEldO#KI!3JDc%H!(@&iOEKtT"],["0000600",2,540,2,[-1000,-1000,-1000,-1000,-1000],"c-mD=+Y!V-2%?DmY6)u(n*K|2F0AIV;`jhjAVE~cRh2CTB4A4GL^(96i)^ln15LE>_F<_HI)1GaU=oL9%UV3|J`Xy+X@*U1rTt&7ovdc1RCD);@B#AJsM#MEoq@Rblt>Ro1hA7n;O5N_<t#0@"],["0000600",3,1001,2,[540,-1000,-1000,-1000,-1000],"c-m!7(G|oX2xExer*r~=9q#rY$#)5ATWzQofslw0O`bpE)8xSKxEjn#DYBuVrb^<8{wS8Dv}I025x7<J?09b0jhU>I8mgVU@v~ko!po&h_1*oQshm(SH^*(}?mR&F7>U3aHDLs5wKhJb7x5mmy_-Y1412j)e36f4yBnWc9gqjWPG>G7!lOH&wi#8cF&6lX_ly|*{>lvbjkrSS!qb&`*QvJ5_;lq9BECNc@dp~JLdO"],["3000020",2,540,2,[-1000,-1000,-1000,-1000,-1000],"c-oy&+mXaD2vZUF>k@J`M9u7_{{on^0~pA9Gno~W1oIFw0R#j3cKnP;YY}k2b*I^(d%07tEDi9&1qMlGi+HofCfD4AT<2~DK=rXLfS!VX*HEIj$!F%7{XVX{x6tf@KIzW!@UxB;bV_)81{OZlXm2wDsSdSk<Z#wd`jMI<nfin0?dg_J<6rpvVK5yIB2@0$JNd)++6opXJrAWiM-_xeCJH$(Yi*h_^<G);FuRHPQXr)D*L!Q`MC?`ryHTYb*gWSc|Bw?_!5BH!VD2fjC*`9-;+kYxnJ_K$?@PSyl853E(Gm65b=*My0ov%mKL"],["3000020",3,1001,2,[540,-1000,-1000,-1000,-1000],"c-oaw+Y!Sc4AT((tv3iW#F?i155Uz=a2qad<Zu`x$)*Jq9d#@D<MX0F1^9+mA)m3RD<MfwyVeV$X)JuIS`>xlBm`2HY#}6ZpnmF2v(M=83o>E$G)<Xoo5;L1$Oo%jc(#BZBJEje1I53Yx7JJnQz9zOVzbEI^LuetNK<Q-uh}ktD(C*|&4GQF<tcVKcrX^hu@<3Vj(;Ytj|5kM`^v=~=INX*<{6%$WyA_6PS2R`h?U^t12^I<AboUx)hTzpC12|{#(dqz8<vrNBL"],["00005000",2,490,1,[-1000,-1000,-1000,-1000,-1000,-1000],"c-mcz(GkEP2tzYOe`N$Sh3-EQ*95#?+b6_aK!Jp5#ib*)<QRZjija$_K4h5opX-(PuQ?4TO*w_6%2NWKRPwy4RdjHSdab=xfAR*=3K>2"],["00005000",3,595,1,[490,-1000,-1000,-1000,-1000,-1000],"c-mc!(G9>L2t;oP`>8U4&?UP6M5ZUSk@x~??hXVN6PZ~G8zo8Qstu?l=KzuB0PNmyAQaKX1329EXD1TZw}tOLeXfhVh&o2%bZ)aTR9RT2!Yqb#?vy)9%?tVy$tUpwUg;bL"],["00005000",4,1001,1,[490,595,-1000,-1000,-1000,-1000],"c-l40%MAb^2m{a#q2AiMfctMp1V8UmNC`j*+-UfEjd$&%C4fq=mSKB_Cq>11kgdtOgHCd#4Wd{H`v"],["11006",2,1001,0,[-1000,-1000,-1000],"c-muN0D*u1L>NRwfCPhxtSkT{4g;A"],["11000000000",2,235,1,[-1000,-1000,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-n1@$qm3T2n4qXe{lz)3h2Kh6bOqIMHvZm3>XL$tDh$!XG<W`4Ym-B{g7sl&bznb?nP85H$aBg#!NJ5%kYm=HEL%5L%832s2I}"],["11000000000",3,280,2,[235,-1000,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-pN{QFg>22%JOYH+utduVBsnkK`*1V%*epU-xy)fD9-^z|d$n+@Wn7wq0RCcbAG&U8SckQ+1r#G0rL<?bq{drSG?+v&93SqrI<4E5I%AB6=(cU6K%XhnSr3uV|nBlZ~Pj-!IT?a-V-*hD44(vuncph25U$r>Tp_;ORx}m~eQ>@`ne>WTuZ>7(Z<~`W#5|7Ks1i9HN}p35^h0ZKHjeHOt4&Kgd@^Z!kY3WZZDao_|$yURFOR-swx`PK~lz?yR##w4rBRro}4dtD_X#_ZX!B>ZnFd<Vi1sXHY{qQR}d9f2HZ@v{-Mc^-x~@q2Hj|!%<IgAC2cBVlhwu4T#H_$^"],["11000000000",4,400,2,[235,280,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-qBNZF1`{2;>m`Yxe|^<Rio=_rH<nu?v!AC!Y3YI_)xu4<U>|76CT-20lIzIZYF-Nv4-kQv__=Rm4}ACBDN%(~!62{!!TH=1(Y}n}6-yy8j0AJR66x-5TUJ!nVxAklPujeBn)Cp!t)ynjDh4|3|R=QoFV{&y`$C*$j5~EE(V<->g%q_nTc#LMyc7Iy>fcOM4GVmXR_WwVl-W<VYjV-t?dINRme?SOL4M&7(j93;BuibCW<z<Ac|z>G%p{e^D1Tf3^QUP{FyMF@fHbbNs1K1=FIH%`V<M?!6>NL-v8*hM_jEt(nZUl6ODP=O`R8K5Lgb=3e@hQW{@F+SlMb@YyaWe&t&rtw&4ts`z*Kn7NY$uVY!3h`Qop5sQOoigf9;xUbvp8+&!=+w(0BHu~3mqkeJAZ}ag^A@k0c@#B7W&dzpE`-A#B;G3}5(_;Fo<J*eNk)i2Qj_5yPxj$odsG2TNU<rL9sw;Q}(^AI8NiG)JR^jS-D7qJ?T?^K(b&ph4$XZ7~5PQ{3$cF+IZ1vPyjUTqEYh(=$`|+qjj;8tA+F&<YT?#bRII!8mn$%-fy+^mAYo~a`M(?6h^Eqp<3_7akJ-uSD-^tI{+N3($oqeyvET;zSf?AY@t@R!gX5DtPI~&cZa{AKVfEqbe@EBBDa?8S9s~Rivm{!%lBbei=-YuRMR))~ZoL(1g#tyje1?<o$NPWdOye@X;3bnoO5&r-tmpxJ"],["11000000000",5,575,2,[235,280,400,-1000,-1000,-1000,-1000,-1000,-1000],"c-pOzTXw@B3`A!U{SEF00)i#P-v5#~osncW5BDS=y<j8;384fK6VJRV_~LgFvbf+39Tw%zI6sd%g&CzVTV9DOS?}eNjC*8RzCWwOY$h+>Vaa>my|XB(oStCG^7t>N_qXVcS5a%#C$9G#s)LH>=+GN#tBn|UEy%O54RF!S7z`M?b}j^+^DjpIsHqOca*n&y!8usdiz7<)EE&w{|C3x`Ozr#3$M)!&U2vtOi!8dN68-J^F(Nv~p)$+YZe6~))f&H>yd0zcUS)^12b-h0Vs;}d*|v0cwsi~Pw(j~5G6rH<"],["11000000000",6,705,2,[235,280,400,575,-1000,-1000,-1000,-1000,-1000],"c-mcx!41GL2m=`+-`Gr0_FoRw4wYK<LM((Y;-&RItoXBJbZ-;>25^vLq*`Bqr*?USsWVA7n!O=WDkiB^C6}JF&4uQwsvG*c6BP"],["11000000000",7,1001,2,[235,280,400,575,705,-1000,-1000,-1000,-1000],"c-lpY!3h8`3<4b@eQNe!QexXj1U(LcjbYbn{a&1)@|vWiETm4JwmC393J?"],["0002004",2,540,1,[-1000,-1000,-1000,-1000,-1000],"c-m!*+YNv~2n4qXe~%KR3+=z5jl9q3B(M-B0ECkrM|KY`Sqrd|ysfJ7DY1)#p+;%Y#|n-dKh8$g)*c<p{;A3y0;Fv_#z8nNVcQ<~a&7LaKYS%042URi"],["0002004",3,1001,1,[540,-1000,-1000,-1000,-1000],"c-mb}TM`2y2+JYtC*TFP;{ET&ltA~<;s`Mh1XzLRXgo&taS24P5d2k$h$@2yoT`)%KR!V7WLM?YTT-Q;d&*<&yK|UnH~!GEXO^neI;pK{cJYlYikfq#mS|<UvlVdPb%EWr*6}X>)SMh=CcHi5xcmFuAC;>j_W"],["106000",2,1001,0,[-1000,-1000,-1000,-1000],"c-l=%Q5FC&1nLm`%>laq`FaccSV#!a@bb3f(;1Nh@lZ@uaqR7Ez4KhT-`Rx)%aWiU7fUk_yZ"],["016000",2,1001,0,[-1000,-1000,-1000,-1000],"c-l>i$qfKN2m&d>uM|N4^_d0zEQyQ<0@1{37Gag)LK7!8$=+yE>2Ka!-=}wWVKkDUUk@t}4~q"],["30003",2,1001,0,[-1000,-1000,-1000],"c-muN0D*u1L>NREK*T==23c9ze*id41)c"],["110005",2,1001,0,[-1000,-1000,-1000,-1000],"c-mErxe)*{2m>jC6cxbr-yU-ka$s)&=ouo!czRK#uUwT;<mwSSYeI8M5oXU5oTl4Kmx=<c_9GYMR8T{GOpEWuhWzdyROc6K"],["1030002",2,540,0,[-1000,-1000,-1000,-1000,-1000],"c-l3H!3_XF2*Nr9U)g_3bE3J1Kqxff8cEwRMGb~Y*_pBVcl_xG4(13$"],["1030002",3,1001,0,[540,-1000,-1000,-1000,-1000],"c-m!+*$u!j2tz$Ye{BY6_a6_n97&M+6mc0GAaKkST%#TW*MM6ybCROu5cJi=4^Imz8wISzcshGZL+;<&xv;*9Sw<}lE5YibWjXKQc>#~77Iy"],["0000200001",2,350,1,[-1000,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-n1@%MrjJ2t>CCuTTP{i_m{TOn~U9qfb$m&jOC5Vg1lrrbJzWorsu_r;~fm)x-u@fhV{OjqNPEh-d*RB0<TGr|6R_)m7->KP@yie-k{XEAZa1xVC949k2O_5Bj1i7X"],["0000200001",3,410,1,[350,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-pO!SrUUF3_x=Tf2B8&B&R6${?~Du1(2#R-QGYTdt3mN&Ey1`X}?1DPxCy>#bskR8A5<yUKpd1K_dfrsOO2j6F;&Za$LOy_&d@s#)vVR#Knn=YT#B>Ym7y~5-pG)NJw7J6g{uIF?Oe5&LON@*tDwEs?|L}HxaXRBHfp4y3Grev(>B;@vS$*GA+@_-$FJs*s74X98kus8ngz{cKgSlw)8({(jbGm_n#2eCpuvsCLXcAkk;RMJY*RsdviaM(mkD!dF=R#t7?7!6Wh#^lm"],["0000200001",4,590,1,[350,410,-1000,-1000,-1000,-1000,-1000,-1000],"c-n=IQ4+%-2t+xA{S@Q`qUQcbb0T1qHlyux1YB4ZK<V(Lhlda#yZ~a1Xc1N*suOME(%=`|ktnGXZM$P;+IyL|4F*mLI$ifEM0ce%-GZxMr{RBJ#`~8RKXC(R$yr2-1}UXxJ&rtR9&1xUYz=BLs`qMZ;!N3Q<zr@IPA{7>(_fBbEuX6BF`f"],["0000200001",5,700,1,[350,410,590,-1000,-1000,-1000,-1000,-1000],"c-m!*Sq{KJ2tqx?{0eygJCbVKNxD2^5VwfI@#WW9u^i53+}0a)mRtroJ4oOhwDA3hY6=^YiKnBko2euc9S7HS59$"],["0000200001",6,1001,1,[350,410,590,700,-1000,-1000,-1000,-1000],"c-nQ1!41GL2m=|SU)x=v`)`M8;L-BPNd!A_Afm|lx0a)?SYSE2B;6Gy(_dUb?v!kq$N)%+Dq*QF2F^)(j`4d_m(zMT#-c;dkr%n!8WI"],["1100004",2,540,2,[-1000,-1000,-1000,-1000,-1000],"c-n<e!3_g32=fsAk`2lZWt`jpjS3D4NPW~`;sA~mz>(M$uRdHLf~4e`*rG1mQ$EP;4#=X1Bf(nhcV)go{U%f+m7;-2;x<~I5$12obwWq|8}wh@tg2@t@oAV@YtjsnK>~K~yBF2ra~7<qjpLl}gnax9Ot?4c"],["1100004",3,1001,2,[540,-1000,-1000,-1000,-1000],"c-oCl?GeQw2+I)tD;rd1sP4ZK_axGme%-xr3Lyjq9EO}yy&S}=#mWHgU{`2xbss2{4A-RvGCgca5(^#k0fC6%@trV;l=+hQ99}RcM5q?u^geff&14P*Ti3Oo0QO?C8&s{<VbDO9j9r9cr_4N9Y}U%5@xo{5BmWWH2+SL-E?<A&q^Z)x$SYc4YX{IWK#n~?6}?;Q9$!dq_n`afv75fp_nY+(!s=5P"],["0130002",2,540,0,[-1000,-1000,-1000,-1000,-1000],"c-j?+!3_W~5P}%Ox3~Y2O~nw2!o%1ZiP|o0LCkUc<`0;X20#"],["0130002",3,1001,0,[540,-1000,-1000,-1000,-1000],"c-l>k%Mk!E2tsLMk6-~w|K&OBC)xE~a6l1A98;2K%p>46_+@5JQj{Em#mspM>w>J1%27~ztU~Hv*7!l3-o_+0tzn%ESL(YuPsh2E{Q`4#7Fz"],["01300001",2,490,0,[-1000,-1000,-1000,-1000,-1000,-1000],"c-j?+(G37V6u~-#-(&wJUyepJz%kZpq^bL1*P$*rdmWQ~Dfa>469?G"],["01300001",3,595,1,[490,-1000,-1000,-1000,-1000,-1000],"c-p0pT@rvG2!!_#zOtO4=>CUu0<5ei>!ELik>yW;pyEtLxhW{6V1QSuvOZ)4BFr11CtWjAd?S9u$1p~a9Q62p&#4ZlNW#0Cy0<n@_F8VdzOHY~|J3OnOh1^zg60qG8kvPTi`gzUrTKWn3RfpAU;"],["0100000020",2,350,1,[-1000,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-no9>kY#&2!wBl{Iy5uO%b#ILa4x5QBbXZ7@6Y<IFbvEkk=SMx|lu$(l)+5%6(pP%&>@M2lo6_**`A;dDHCU1o`eE)tW|<I8#@v>NUjN{)gip7Wczi@f!C}rm%ABIkN>bz&t`voxkEZCT(9G^*L("],["00020003",2,490,2,[-1000,-1000,-1000,-1000,-1000,-1000],"c-m!-(Gh?!2tzZ3zc2#0gLVInI6-JdeKbwe9$W!KkUO@=j6j4Cg$KlOsE|EYnHh}=?6>6N1V4;lv*Zgz^?t6b9$lh+h}PdlSD~F+dGkJ9(F@Bb$2b!AF?=~IO&M&Q7t=l`R{"],["00020003",3,595,2,[490,-1000,-1000,-1000,-1000,-1000],"c-n<fTN1+{2;>m?h4cg!JVfq)BBrcpCQQ?2H!cQwDG}gwg>PG|;@XIbnV=;SA}%6fnOW#Bgyhs^_nG|#zwy09GP>r-KI=X7f2@D$)Bt_Aw5q9U>tD^hwRIdHVKYvED50fb&*-~3qEvyaRoAT0V~geX6ET5RYRnM|MkDPx<)AeRg%`IP`$60?GdhR?tdA(XL-060wURvP"],["00020003",4,1001,2,[490,595,-1000,-1000,-1000,-1000],"c-m!+(Gh?!2tygdUs7B^tozT#Nw8H<-?ax#2o)hA@AB%G`^_#w6Zx~I3NRA%=ZKaN-)XZ|0ckBKaPgR0sr&|lkJ%VyUYIotdh<>It);c#)|f~v&!Cz6=Ds`Gi{ATj%(oAP^#s_h9P$"],["0002000001",2,350,1,[-1000,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-n1@?G3;n2t?ly{)G{+Th#prA{DBs#y&$lKJLH?3hPHHAw@=ux`?O{ZxBA$T(Y4#&<}o&raQ)NW;MZ*F35J{O2*|zY%BH1pOe~sZv@ww3HM2BEo;#WKI;L)94Yh"],["0002000001",3,410,1,[350,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-pOz*%5>w42DyLud*FTk}kyl+hH~bxFX8z^^HXG=Ntu4ve^j=)9VT)KF#wi7q<u9YzP5@MPZC)2F(oMsa_}gP5wwd)wufz@ONZhj1glri;EK%^}tnBHOA^-%@)XCNJ!q!9DQF;W4zshxumcjA!}FbwRiUfJw(hhiS%5O^;i_BRI98O@vSezIz>zAF5Y+s*t0`EazI^o_uwc{nQi*VzqZbAD`}7~71vv4{obWtheeopL~2;m?`)eqMyDU{XV$bf_%`3})3xfO$tOMm)!C5j"],["0002000001",4,590,1,[350,410,-1000,-1000,-1000,-1000,-1000,-1000],"c-obaTXMr73`Mnw_R|<P5QNAcVzU4BbgBn(z;VXynL(04k1GQRKXByz2EM-GinJ^tNcGb3hxzM@0Bh_uQVWas2xHD4NT2Rgg0#jMS!w7%2(A_OSSLxm{%h`wIH^e&a?`9)xQ*oLgHeNs>N(=L6p}-g>RGMS*Z}=tpCO-#p>vHW6C5HkyHmL(r$FJ<0{n!YsETTp&f?`9xLelY?VcTOY+eqa>G25P7a*WK!n))jV8Omdwi~D5uo-LDbvZ-(qpqZX3x{b%cZF_W!^tedL)ZpdYmfP|jZxe2?9S7yV1C<v0o;ONFa"],["0002000001",5,700,2,[350,410,590,-1000,-1000,-1000,-1000,-1000],"c-rk!$#DcB4D2BM1ttOQ+7Uo9&OZan+(;Z_wrU@KxaU9!9W5as!ehj&!G~XIg-<-!@b_k0T;cUlN(Y!%9F^{}4zk&Ko08??S+C2Opiy`~RQUvS0$!=mq>3WVi*q+ggQQi8B0%JcyAmxU2E%kn^*p(r;F13wQ)I|UIomeYW5P3{SrjD=CRM2R`TzWkU%(d&mGt#If~ga-Ky#~dL+SLIa<$1v^z_aJ#Jg5@@U%++dh3MNIVh$6%6A>3a%)A`5wIt4&dI%XOFPKTz@lpNdW@LMxgs`nCUx&7Z1XUxo!3xdF54ZpC*`-2TaPZ2CuLmc7GbhnY5OC0?Ai7>o}rWrW;@@d$ZuIj%OtyIyQ_^e$4TvWxHYb?*9KXtWG;GADYxO|)wWyV6TE1PIPTdb)3eDQ>%47@-Ash+X_4$erj3M^S1NlTP1}3{i{TiwV9WPE{tSKqWprsO"],["0002000001",6,1001,2,[350,410,590,700,-1000,-1000,-1000,-1000],"c-rk$QI>-s49p?+7uXAEuaL|1{x`_mBm@Le&~~@&zUQDufk_4u0T2+BMqlIm7Zf1a1{s5`<7;agNw4!>KSBunpzs~XxR?7qfpZS}aC&*3C?sJ8Y2q)sQg;Fx`f8y%)Ingn=jObjoy#F6222wj^Da{b^JH)KZJ1}i6gp=val1ti%vq7_R?xH+b72nDWxHrwbW8833`#G<cwH?kc2rR9nOMvKeRg!oD2@Topyi`IFpk=I*4su+-#uabt3++dKDn47AFHT!>$0*;%Uq=ycYU5sPxgjOQ1cT5?`7@mMxC3B5AY5sz(x@^iNGBxb#kIvm0#gARdH4M)~(Dzjmk|2>$%x2On=Fe<l?`wMH9RU_yX71{(JPw_2EwOv{kV_4|0BfZEta1D_ESbbyzHqf~`X=@z~xCbnl@*`f2!IYA;;4@YnbOB@uVf"],["000200002",2,440,2,[-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-m!7K@Pwm2<szug(rZ2Q1|~Ak%18BvNjY7NCXUlR9vayj6j44${BGKW%7lsIlznqW!SqxTKNa#&n5Xo6&@NZyQA<BIqtMpe-|ybT_LGkHP{p{vHXcq=v#ZQJjU&54x9D>*0(2T"],["000200002",3,535,2,[440,-1000,-1000,-1000,-1000,-1000,-1000],"c-oauK@P((2=gO)E!ztU<o|Drh7%H{Q@d)m0@N6i0z}0L+lIQGrEu)~juBU#QABuJAHR`4futZ^y>Z{{Xj8Hb<x=7$BKQ;a$?&d9nA&k1+H12+Hk9~qOI>^H23YK96>GDL8%ovtxA`#floGeNhv-Da(H-yyXrpCrL~1Y|EIG(On*=A9E@!)o*(b|4+YLooP0cT8<C$gI<{w(YNg@"],["000200002",4,660,2,[440,535,-1000,-1000,-1000,-1000,-1000],"c-oDQQ4+%-2t@Y~`32zuiQ4;L%_%4*Y3;OqijM380#3s_OJ>7nIU?#W0%1iPGZGq2oB6@`j@oLR#HyHWvlkH0LIx-NMD?|!i0bGR4M#8k9g>LjIre1yh1_oWJXv*j4v&+ZvqdR&KN-T}>Sr!)F5PdQ5JL~ka1C2fonvZ|%a>H+dU!kmtd1`X"],["000200002",5,1001,2,[440,535,660,-1000,-1000,-1000,-1000],"c-n1_Q4)Y42t+wVzknCWy8q#rcG+tD@HvB&yj3$&wr<_3KWxRZHVl@Cpi;gWDX;Z2>Eu9~J2be3k$txAb?Z~k)1VZ65=o3@bXX={KqSbH&@c4uia!KCbN!9hh*HlTQ+#`K&8xXpA0sItEd"],["000030001",2,440,0,[-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-mEr+YJC92m?EWzm@@X|M7@zKobwjI{*peIP5m}lZq{hNuo*KIx4XaMGp}Em;15y4<KoO06NzX9R"],["000030001",3,535,0,[440,-1000,-1000,-1000,-1000,-1000,-1000],"c-mczQ4Yf}2t$2{{MKgwBfJ0Q&>X6@&7NdHmNBp>Y>a`jp47lW;xJFwiYOJq(-HB<D?%dWlfCGSpgmQqsOh|mgrJ9P-Cf&P$7hrIn|T_aIo~EP)@@bh7p=q?Nd"],["000030001",4,660,0,[440,535,-1000,-1000,-1000,-1000,-1000],"c-mEnF%keE48nLs&rQJp|FLJ;G)o{rX#5nqs@}44$vqHRi9S9-c1s*dGKJ9v9J&X}"],["000030001",5,1001,0,[440,535,660,-1000,-1000,-1000,-1000],"c-no8K@xy42m|v7Jq9@Q|MztSY8^U`?j>oO03-ul$~IpdXMYVoR@KZx1!@&<%Sh+tOeIlKkmVSL!o9yV3bz%qdQ(ZfkbReowsCj(CqG|)0Xte89s"],["7_1171727273",2,440,3,[-1000,-1000,-1000,-1000,-1000,-1000],"c-lRR%Mk!E2tp|$CmS#n5c{vpS-<-nbN~TIa&k#c;E=k7$e(u?(gDzkFK(f&@cU2i2AdH~TjE4~W|mq$kJk}K"],["7_1171727273",3,520,3,[440,-1000,-1000,-1000,-1000,-1000],"c-noBOA>@I2t@l3v%=X6>^1klm^Gw>F<Nn6<pa$x0V)U24;qI+aAN_Lht4WlL_%jkMC7WN@LdC-?RxUorc8(l?#(n)tE?<sdxa{D{iY4zgKg$dC5Dr{RIOXkObP|>yvE%8>{)lGsYB)I^Dp>2EMHx_=NqT#=2xZ}e{Nf6-(!(&&i=?4{G`Mp>6UZ{Z3bgK_tvjuLhu8a?>{X"],["7_1171727273",4,1001,3,[440,520,-1000,-1000,-1000,-1000],"c-mEtOAZ7f2t+vt&R&ZBwD-Rl8H#AjyhP<!g(8iJ=$UHX`sNk&f!kqgFd8M&rU?C$e9o(6oK<sk2WP_)UaT7oK#ll;x@@!Rh$$wlG&7-=eGq}et^6`^I&(>_*;~4@G!9hcW_PSyZT}{np5ps#)>=G2vtlG<"],["7_0121222371",4,1001,4,[490,595,-1000,-1000,-1000,-1000],"c-noA(G9>L2t;oY^#5>#y8l*9!D5Rh?L`#jd;qvk<Rj&BUuwK%!>&@iddkLmdE>PNu-Xc$6cPW9%3D88&}KEfR3%gaZK@Uxd`hFL?Sp8(l)e@^&5%m2AQ#en9Gx~O(`e)}OJ>b%g2}@K-?~TlJ%nRb?{LH8xd5|)Fr5"],["7_1121222371",4,1001,4,[490,595,-1000,-1000,-1000,-1000],"c-noA(G9>L2t;oY^#5>#y8l*9!D5Rh?L`#jd;qvk<Rj&BUuwK%!>&@iddkLmdE>PNu-Xc$6cPW9%3D88&}KEfR3%gaZK@Uxd`hFL?Sp8(l)e@^&5%m2AQ#en9Gx~O(`e)}OJ>b%g2}@K-?~TlJ%nRb?{LH8xd5|)Fr5"],["7_0111717273",2,408,4,[-1000,-1000,-1000,-1000,-1000,-1000],"c-nP~feFAc2n25tJAl7K-6H!>A~kJDLZAoA`~E{RF)VAkOw5*V-JN%DTs~NB<Sw}!aeS&FjgSy0y8nrYFBDlaH!pbi4z%I{RtFpi"],["7_0111717273",3,520,4,[408,-1000,-1000,-1000,-1000,-1000],"c-o~>(UpTR4AT(z8wQAXz?mYj{~&&6JH!p4z0#f@q(+Vvi2@kJ*B>-ULc$3PoSAr^T9%ZQ_eM%-8k~_0y0*$0WCBRq(*-gU1R@<Jo$H!pbSCQ%ZbM%1E|Og-AA;n+L=*>D@yA*6!iZeXl@A;%)(Omd8DMwYp<L{|DO<Rs6!6?D3Y0S*ZG$`-E3a#)MeSR8K9-C524cJLd$^3tViXU}3v=^pQ15(-W|akxls$S>Z;T!?{ry^0OWgB@UyO!Z<B|&h!SHvDQI3Z>pC@w<5x~9+%~0#+sNbSZHicL}#J=s%l-<`h_}l82`uqNDuGU}V4!r;"],["7_0111717273",4,1001,4,[408,520,-1000,-1000,-1000,-1000],"c-n1^Q4YW$2t&CD?%(1W=I(zdvX;5HkG((wwH31undy7;)qAtFA6!pO(~+9}lSu!KFypPY_iSI7^(EDcM+FdUNJo${Mg*6!>3pS4szu5S>)7`wRPu?TtToH~VhW)2x>P?aCgUmQoN98hE*7}~6tN`8"],["7_4142717273",2,440,3,[-1000,-1000,-1000,-1000,-1000,-1000],"c-lRR+YJC93<4R#uPz{6!2Ks{6slg6@(4gd488Cj3Sl)N@U!+c4MBFv<O6(VIknI1g%o*;b=fpN4jT"],["7_4142717273",3,520,3,[440,-1000,-1000,-1000,-1000,-1000],"c-m!(K@I>R2m||wJ)w7L{r~sOf-do}lTb(*AXz&f9G1Z>21RR#2AAzy)>rt^yZac!9gfJ{0paBSpVX2xDXQQ{T#COinXXbU<9aW83lZ="],["7_4142717273",4,1001,3,[440,520,-1000,-1000,-1000,-1000],"c-l>iNeaL~2n72bF6WGz|39xuXMst9P+|%EAZdHEZ$#Q_H0;2EP~jeT5j5%ZC!tZLPT`2mbllZitEzhrQC&SV=LIXj4le"],["8_11818182",3,520,4,[350,-1000,-1000,-1000,-1000,-1000,-1000],"c-oauOBTZ*2;>mm+U^yu5HR;Yldt?tZJI1P@dE>l69B{T^8tyX-xmfvOS!1{+-sDqYQ2=x=oxh);^3e*037vt#9pC{?IuJdopFUjR}}z*y#f7XL@P&V%BJ0_%hkA`DfINap`XoJXv=tm|3M=i(9}|W)E_~22ipQ>UCd&kN1Tkda_V^_Y)7V>Zy)czyJ6pXDhZ2W_DGKgCpD1CDA!|32Vy3AbfsF>rklgH*I>!K#hVqGPPh|$I-FW;9(a8-z43`!-SL!{bJxeW$Qv=FT?Y"],["8_11818182",4,600,4,[350,520,-1000,-1000,-1000,-1000,-1000],"c-noA*$o6C3`5fhv;R2I0!RNfMH`bvnoIj65^RV;gqU18#M0HV<VF&@QSThaJ8_cs=0EnaypdI$3_wJc5|5EmxJs?{WLDRvg+7pd2y3YVE9{ZuuClAcI0&^a&761xfyV8~!pom_5=XUQZ=Ke9Zzq1LZ^mF@cjlOLegToaE4u"],["8_11818182",5,1001,4,[350,520,600,-1000,-1000,-1000,-1000],"c-mEr(G7q=2t!!}@Z0v>f4W9EqQ)0UX(5<3vJtn3J%0A@UJkD?G#}hzZo@;aT18PoX7+8SZ{N|m0jdB4OG$QftqbkMC4o1^pA<C"],["8_41428182",2,433,3,[-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-no8(Gh?!2t(f-IDljU_n)jMfouIUKp>C<7KS-0BixSWa;xa&IPXCw6($fhW!HA4Mo7N4L(Hh}*YkrH<0cX("],["8_41428182",3,520,3,[433,-1000,-1000,-1000,-1000,-1000,-1000],"c-n1@K@xy42m|v7Pt<!MJiz~dtRob4s^cCK$OM37Ox<uH5W&Je&@vHu<@2hwHEZ}`S5@o1t3nYPZX?ZNe=$gRCeCtN0gH)X^*n+besK5f&pEV8R-baugvY}PES(s8"],["8_41428182",4,600,3,[433,520,-1000,-1000,-1000,-1000,-1000],"c-mEpOA5e12t#v@ME6za{>PJ!rO@evKz_i`_#-q)@N1gF&O9pk$X#YF&8|l}F1B~a6_HU{F=S?q%h%RgH@!#<ga"],["8_41428182",5,1001,3,[433,520,600,-1000,-1000,-1000,-1000],"c-l>h!3_W)2m?Dufw#K<e#C;&cs#Bp1&YM4j!8;9EeP6c7x&QDp{X!amQ_<rE4(gZuF-61m<(h"],["9_118182",3,500,4,[350,-1000,-1000,-1000,-1000,-1000,-1000,-1000],"c-oav+i}Do4BR5}OY+a71tVO9bNv^>L_z{=#=gw0Ef9LF763tQ>lX};zY8k9ox90sUv-w{ymL$Iil6E`_+%SAd;mgxXp%X}eA!csF-g}1_XkAp@fp(KwNn%%mKBD=p!`7;g10C>8zd1vn^&LXNtL8@QgmhC&dB`dOm>3BIFzL_<E|6iIII1Gg0eG|^S*+yk7_+n>_vJFL~6}d6tz~m%bG7x+I4ulWs7TO8|B&RmH*wnOf`u|CUz>D0=r5sHO4YJ2pUoSUF%dXY+cIwe)Eb_YcAzB8+d$e9<{!;u0)ICbF95`*L?_nAMp|s^t$61-cowY!<~)8xLzmx0l}e_ZU"],["9_118182",4,600,4,[350,500,-1000,-1000,-1000,-1000,-1000,-1000],"c-nQ3Q4+%-2t>JvNxua>LaN^XOip&iq-mPI85I{;RD^W-W|1ClQh?xEkb7==tmq0Mob``oH(qOBmbJ$NNM|5Xql&2c?T0j0&iSHc-YtQQ?xT+`Di*OR))N;M?ZX}(7tyHrjFjP`d>#DgNNk>Xubfl#&$m%+a5Va+WP>!(`C1>#3Qzi<6Q*z5o0L+v8In&_3OD8lwN~yUsI}GBn(K#)-)4T)G*s>QYB~P"],["9_118182",5,680,4,[350,500,600,-1000,-1000,-1000,-1000,-1000],"c-mczT?)W32!p+d+GnS||LMZ~DU9_Kl3-Ax0`x}+e66^4NhZF#`T)$$S4z%7N!OaVpeiu4C#NiFargGgQPS>BMC|<n!Xy;r"],["9_118182",6,1001,4,[350,500,600,680,-1000,-1000,-1000,-1000],"c-l3Hfe8Qr2*P|s`~OMFiWb-u7>s+wv-*{wHqX<98XSSm3<G7Va&C@y3?c"]],"sharp":{"7_0102030351":[[2,902,1,1913,"c-oy)*>Qw03{^EyhE3YQ7S$x7YE5+7^6v7J$AGQ-1VBLP%jXt1r-j@SJx@}$$+ivNbrd`7#9lU5VWn;O+SE$z_ORPw#Xe8*LA91Tppqh}rGQA1Wd$Y+z+_hA!l94lSi!|~2&G=1ACJdwg(?uYYPK)AYxooyB&xp7T}<p+Rb07N_FY_IejXuaB|8dcU3dq4MeNCpUgoyG6~o<<bV{{Cy_XED=Qykbb*b<v(>O|*y$LVy!NZYzbR>}P8ub;-Y6AZD&d1;~#?dMERD|bwwzC<sD?~uE?qELj1{jVQtU}{2B9rpNa4Fc0FBiW`u?45sJ>1EJfLR=cBU%jcfJV8)tGTAiHIP)P98z7vgjt`JZ+=G)25;)2REr&#3VWVLc+C)-RmV~fZM2u`moA?=8jim9T8-kg@pWm5<<)hP4F;!M0X;Ief_zRrk9<_yUrLF7_>?RQ(8~MA?bXSB=z#N=xu;%*70>Uw@_br!f>UW8QcGNyd8ujL^w9={R~^p+$){m^jA}LV${Ubt#yLqCJ8J_apDDiXgKCPDkdX2YqHlz`U3*|%X!^(6oLY;?{SN#v20_bv|NaMTdz0R7x!t!@Mk|7L>V5z{N*Ld7kV^glNScMK"],[3,1001,1,179,"c-l>iiw(d)2tt`gZVSEcKNBg|URq4>!xLy}d>TXrJ_+x3@?jW^Ao)wipUc9UjO_oxhUhyxU4~G*C8@Hkp3`M8)0_6yKT2Dfa&`mo<tO|"]],"9_414243":[[2,625,0,93,"c-lRR0SW*x2m<{}x)&_}|FT#SOhFD6D2z4{BqE?`2yO{VMgCti#iRD_H%InxL#6xY^aEg{4vG"],[3,767,0,119,"c-l>h+YNv)3<Es`us|MWfI9n6R*{M#asIlKfyKn1>o_sZ0Q<_FH23fb@ZODN(jAC=L!|d7GPxb2k*bze4Yde8=>byQ3wH"],[4,891,0,75,"c-l?L!3_W*5JJ&kgdH%r1!(`J5uJG1$AJW(g};oDNF}{teo5I=*l@cj+|O#<?6nWbW((i"],[5,1001,0,445,"c-nPO0TO^92;(o!4}`z4|38O|1!!K^NRi1#iVzliB(L%ifUOd39$PE=Ab_WJlcE7u_VC+7K-9H=Sj`Yqf`ulgpE}jKwh3glcj}BGJM_iqqqCG-R<@q66|M@9ClgLZru;i=`RMizw)*mX#$Sfl<-z2rX*`GdoHoX=KU_CT(}r#"]],"10_4142":[[2,304,0,45,"c-muN_{RVOA`n7VMHNV^sjK}{RRc2ARn^o$Bv6f+nVC5Nbu9)A"],[3,439,0,137,"c-lRUfeFAc2n2tKZV>g|K-2x_lA4h8!~-AXfkkaUI6N2w825x1C?XKkKkJ_!n$kgldQ&bFWV=^O4YWEPWSP6ab7tn;L}W&Miy9VR"],[4,675,0,121,"c-mcx$qm3j3<BxJ273$G{yVdRl}Dt&XE=b>;ID}Q;>#y81!N{nF7oYbzdfoR(o8fL#)N8l>qF72#x4rd-1`6x1`{{"],[5,849,0,147,"c-mc!Q3}8?2t#v--N4lDzxMt&lbNm*wg(!LAOa%s<@zT*NzXJhxe@~OT{^tqFmTfpz8kIZbyT%RzEn@gA=bp4Q9L`H5by"],[6,1001,0,195,"c-mEs0S>?*2m|{U%09sU|1`1!YTOY7N-RK;xQm)RZQ%+2gn`;T#!E5uM7j+2k8HtZ0;@EVX$9(`w#_nS<=j^dg$R+07~Va9WI-<S"]],"8_31323381":[[2,683,0,111,"c-k#W2@wDw3?hULWF`>pU(AzD*$s{dFxoNY8@&$9gd{ro3NYe)Q+s;kY{c*9l-4%G>PKoVm4Tgf0V!S(PX"],[3,838,0,115,"c-l>h!41GL2m^13stbV00EPWGiwciaJz)u-48!KneQmZG*fC3C=H7=sw^nq_K|zdCI4<?Xr|HRts_Zsz7M1w|cajUu"],[4,871,0,357,"c-m!7i4nsv2-6VV0LTJBrs)3TaOJV@oKzf-g)jhxIAZ3{uKqv_@a|rSD}r7MN)1C!PSOq;6O}Ag{Q?)BzwGg(MMN8+nvA|-X65J}I>Q#+-Qe)M$+QwAdC%zVn5rE!qf2RSzQ#tstb^5>UX?yweO}jheG@-nZz*d"],[5,1001,0,245,"c-mcziwyuF2t(P$b^_RcG$P31=Ux+wmMW5Xon>+RCdie(I2<QJ_l_ao7+U%09<DzC?s0?)f}}p=#-3GeRn$zZ@r*2#7W~@P+f4EOBD("]],"8_11212223":[[2,891,0,207,"c-l2ffepYg2;zwC0&x$_GrIr3X(np1rBnbAw&*Gb?!67j^YouEV&LhSk#sMY-YEk!qy2RFCR#^AZ!Q9<nq?rAiQ&HK<21W1Uf&tatWQAk5=#B4BpWj"],[3,812,0,557,"c-m!9i4nsv2-7Y}CIC-Sy8kx10tP#2#1Vmb%mr|e*qHG#c~_3ra6Q_yb~;+T%0qX=cXyuW^p&F%l0w-?v3QB9ntD^)7{kdKqe?YioIVYjthptDobXxIK~(F5dk-LMbH5WCq)v*M`Qzk1lX2Z3>yl7q*ON39nK!9tbs>!wi0(JTI<r?)_%>n>{@m`J4*(wvGk+gO{s2PtQLF"],[4,1001,1,2795,"c-oCt33lxu2xT`(S0PE4fp0Z=>*jnWkxV@wYqT<7&=x?6p)R_~Z8G?Ll=QPQEDNvC?DcBOPeq~lJ4-A}*{|?Q3oP+nWjwjRowe2wK}V$xHbmTn_Qz<2G0tOc0IDH6`?jMP5Se}d-S=}&Pcgak=gd(8)EL_-K)j6Y#r8-HV}F-u>3>Tre8P(#il62s=QM90enEVqROC_9Lab*vCt}HB%Sc`+qkxH(S;B|-TLjDOP25b|Xw&Lyec?HCtmph!L`5DSgSCNwcZZ6eyfpo3wS0=CXKL%+`;bCI8z;h>Hu>E<zuy|XrxCfJLGAXUrV@{_1Wkc?U>%XSYeCp3I5;jEd-mN?;NEkuEA;MP-3$^b)>A#!y_r=_9tu75{P(E{Zq&Fs;AHo|$@~$MlI>#vQ3rxfNxkd5Xp`%5$cP2HP^V5eMT@t4MmJ1`$P;~(JWjavb>P&!cFgtJCwDTz9QX|Y6V;3g;K}(%kLk?%IF9pAjaS^HJ~|7pE6)MZ$OXb~xCwGGMT&al<|uoogpG*|7|(~>bDQdcVIr+6RqkSev}p2`c-cxdy0zAT)w0?d{oHR?uLqPVF;~SR>X4bUHNmK!_W@P(>Du*rK&85o8E1*hrfXIn%go#Ic)uo&8E0?%OkQ5N8TI8K4)SriT_G`b$YkKuwShYLor8K)(wk$KiJH{)b?5OOkXsd7<rdiUVljHV8a6Pj_?u%rnw4fUYn`&1QDO44OmSuqHM5?giV2sNg2)W!dq$8Q3FXP4>=*4(h}B$@L{DVWKyi!wCYeurkt*kF^E*g)a_|L+-|fYa6;k3%A_#D#zJ@UD)b*?#Hdz&!k3;6P{EcC%tmeg{NFK^Nj)?i-;~#Y|)Xx"]],"8_01212223":[[2,891,0,211,"c-l>iff2wU2m>=jH!x0s-9q=@#%lt#*9U_M3Yh&<&1>%lsA=0}$cBSF4P5T-l)d>w#swLHxP{#ip2{?1Af0q5(YCaX_I~$K*<7da)?5au)8y>|tA`wO"],[3,812,0,557,"c-m!9i4nsv2-7Y}CIC-Sy8kx10tP#2#1Vmb%mr|e*qHG#c~_3ra6Q_yb~;+T%0qX=cXyuW^p&F%l0w-?v3QB9ntD^)7{kdKqe?YioIVYjthptDobXxIK~(F5dk-LMbH5WCq)v*M`Qzk1lX2Z3>yl7q*ON39nK!9tbs>!wi0(JTI<r?)_%>n>{@m`J4*(wvGk+gO{s2PtQLF"],[4,1001,1,2795,"c-oCt33lxu2xT`(S0PE4fp0Z=>*jnWkxV@wYqT<7&=x?6p)R_~Z8G?Ll=QPQEDNvC?DcBOPeq~lJ4-A}*{|?Q3oP+nWjwjRowe2wK}V$xHbmTn_Qz<2G0tOc0IDH6`?jMP5Se}d-S=}&Pcgak=gd(8)EL_-K)j6Y#r8-HV}F-u>3>Tre8P(#il62s=QM90enEVqROC_9Lab*vCt}HB%Sc`+qkxH(S;B|-TLjDOP25b|Xw&Lyec?HCtmph!L`5DSgSCNwcZZ6eyfpo3wS0=CXKL%+`;bCI8z;h>Hu>E<zuy|XrxCfJLGAXUrV@{_1Wkc?U>%XSYeCp3I5;jEd-mN?;NEkuEA;MP-3$^b)>A#!y_r=_9tu75{P(E{Zq&Fs;AHo|$@~$MlI>#vQ3rxfNxkd5Xp`%5$cP2HP^V5eMT@t4MmJ1`$P;~(JWjavb>P&!cFgtJCwDTz9QX|Y6V;3g;K}(%kLk?%IF9pAjaS^HJ~|7pE6)MZ$OXb~xCwGGMT&al<|uoogpG*|7|(~>bDQdcVIr+6RqkSev}p2`c-cxdy0zAT)w0?d{oHR?uLqPVF;~SR>X4bUHNmK!_W@P(>Du*rK&85o8E1*hrfXIn%go#Ic)uo&8E0?%OkQ5N8TI8K4)SriT_G`b$YkKuwShYLor8K)(wk$KiJH{)b?5OOkXsd7<rdiUVljHV8a6Pj_?u%rnw4fUYn`&1QDO44OmSuqHM5?giV2sNg2)W!dq$8Q3FXP4>=*4(h}B$@L{DVWKyi!wCYeurkt*kF^E*g)a_|L+-|fYa6;k3%A_#D#zJ@UD)b*?#Hdz&!k3;6P{EcC%tmeg{NFK^Nj)?i-;~#Y|)Xx"]],"10_1181":[[2,433,0,117,"c-lQlfe`>92x6CN1I6|qj0>;+Q9uw78dovybkgWzn#=ZpA77a36@nro%uIUA4%_Z0=^Lz4k~&y}5jF"],[3,497,0,509,"c-n1Fi4nsv2-6VRz;-4G$YZqKe->YP>|WefoB@fT05}FV90x|(lylTpLMo-~qtG_mHa4bv!&z%Z^<?<2|Iu!xwRT<$_&gEK9`PKj{z3_`gXq0q;=7`%Ap2!RB&^}<PQxqwRxchp&AKFC=A1p%{Kzm|p9mD1EL3BD&J22x;b^*DB=?z}$he)dV9QZ$lzGBj{O>7cb~|^EAs>ck;`IjGdN<D"],[4,733,0,541,"c-oCmfephT4D&ApdO%6wjQxL1H7B7+>!fL>ki^7p02~*dxXOblkjk@UUhs_u5mYM6t@smHI7<NH%2I^&Zjj&l#;@V{puDa;fukL@)z%Z}{mjS=SgZo7inDLPx#)<yboKhq&1@()F;y2!A_8nM%sI1T&ak}o<hn~VejNQF4Q<>o&lqh6E+-jj#yH%Y9j>I`9tyCvhWD@@IbzPZ9arwJ@NwKZUt)pR!W*o8IWz"],[5,887,0,169,"c-mcz(Fs5?2m`ZA)CFwae=>Qo{pvd~kZ=eLjh99@--V`wf#gp{M0=AarYc?bEyCe(5_a+VB0<ZsVJ?mrv1@HnDS%X|%9ZN_ZzL2v"],[6,1001,0,73,"c-muN0D*rH5<&ra|Nbc}!-bXqDXRd1Do6xGs{;A|Aj-g+AOHYSk`_7"]],"10_3132":[[2,508,0,87,"c-l3JfepYw2m%>KaRRaX4`!ZETL?!&02Ws-5s@Ic-$JKcEIaWlH;Bsh$8D}OPqzk`X|)bQs}BA"],[3,578,0,133,"c-mEr!41GL2m?JtJ3$C^fk4=QFDvAcRy|o*IuO8y_;KA}Ye0L=Lsb!hNdL|V8oL^-BFE{TW=gGHS5%+><;){<&P?|Rz~_h&3%cDF#s"],[4,752,0,283,"c-m!*%Mrvd2t!pwI>5iXfu#S!JS*_#kmSu6fdmGEg(t_yS*28p<RBvDm5)Bgk|f4E&Z7sdZxzHJWrKf3ZFl~rGGpZe>8<xM6E)&fCo}=n;wi#6_U`8ue)NH#<eGck60Yzf)Onqb+7Brq9JK"],[5,799,0,471,"c-nPOff2+Y2xFIm3m{JM`;Wst0ejWHpEd*$Qc48)5}|iC!A$?*r{Z<h42x{{LahnndF<s8<oY_xes>=QRwAu=Kvi8yPeAXgh2G;$tTiCbLzFrMk-Cvta12zCp>qr~*SU_uJtbIAdZE#h;gAR0H=^2`bf!^@-D=Pu-{j9PcK^Kb1&FviGy"],[6,1001,0,431,"c-n1Gixq@02xFInTOf7+&3Ho6>UlPPpa~{u)=2v;f2~fLeQ)tC-Rs%Q@f18rM%c&QgPyq!Ezi4ki^oFRh(Zr~I|jc8eP9q4XRDH(Z((2vs@cD)UC<0Lc}vulSmVby%3mo{QGewslu3AlNt)<=Z>I&h60<)6t#VmZ"]],"7_0102030361":[[2,895,1,7791,"c-rk(TYBp#4AyGeWyD!W3|`F%WHC*5$T#SUxHxIg%;Sg#4Au?MFS!6n#r1Xk&?lMq)5iA+A0PPe!2^7(xQISc>&L($aw7fNwD$DrbU?Yl<#O5T-$vtBslMBUr><S3ukXB;4YsY<+vKjbslQj}eKi1cyTEqZNJ^UL2YbJn-K%+Wk>57?#XsER<|Ii5*JSs8N2VChicW*rn%r~-G?L8q>fc?3VH39PI*4t?<>b&IvNxQz?!t2oPBaT;qtgev=gr;mhO26Rai6DDhJDfbz!2Ei7c+0;O0sxb*NHb&+L^*0h-5W5J<LF3*lk`{c4q6C?KzmotoU}r-|Z&m0_>_N^aR>sr6y0FX)}{J#%|ZK*+m`H<PAP)_9(o1gPr$STU8o&nG=7A*r^_NMm!URN8=C1fg6((z=cvhf_RX9vVN4KAg^h$QFjS$uk98<^wQY}w!}Qm2QM+*4K3XE+a98vskj`04|uqElb3!GV==;y>5TQJv4q>AI0T9}wzu<j2fU1+Hlx!f&on<cQl0N4cOXyP`Lcp}9+~*!>IEIg(e^X$j8C@3URa#Ap(Wsk(07h!Xi*);bDTAFT306IKB7cULk8Ysj7t%B3*qH01%FTHw_8HzJL60dJKGc-#urLU`w>nH-WO#Y&KI!D@z;*A5(4z00CbIf2IL8&?vQ&H4bb5w#x6<lx~!q5Lny{>GplVB4M)pXmP##F*#B^T2Z#Wb?NZ|uEx`gyvNp7#O9)}YwYcy)5^z7HJj7^Fsplm*TJi^W<E_S4Us}Azb=C-{ICv4GW1Q)Il-EH!#Tln~(&m3)ksRLwL8W}`k0>}6wy^?5IK#_siLBMf=t%S)T1O~@9WxI}Tm1;3MJ1smP*&_}3|Fqe_%7a>=9_k2ug^qorMCNulIwX)_bQN50^_N3>=P~uC0=_)BK4BR7*J=m%uVNawx@QJkg12}4?lPF=}mH!E4eA{H+39pF=u?rG`lDIfk}0~skKU_>5zBQL3fJ1$HMy#c4hcasZ`&J`2i`j9`PIdg6}fzLC?lp$%BEsKxu~Y%a^t1q6dmUT45@=QC&@9pJs!Od3Vf2FUo`F0|D>nksr`6^Z2MjP`k$?gRq-bT&{w~Prtl60Ne%HDSwP6PpYlQL*L%-?a5;NPi?jLagQ9hj?tgq&>}Q{Ah9Bbj9@2m45T3@6nQ=$bnz)t*btxhJ4fCf8(RSNU<&3b`hEO2*d+&Fz9ok@XMZ{t7$&`b>lbdpgu1js=S)r4ninG|O&JL!eyL@}O~bHh%riPc5WYgLF6Q&M<dJirJvU*_AmW=x@yeDCxl`CFm0N5GM10!PLp39moH6VkCeYp$=SP+dMM$MAC0R!PQ?I??vNo<Lf&~c?t!pi2(s;iZwXm$5$*SiHZS$%{)mYb{uQ@s-b%)16Tc(^#89!UbdYKm#WiEExh6Q^)mZl2VM`$0@X{fnlJ=5o8xnPYNTF;%zg*L1yW2k98(tUWZsRn8;ag{2yF9F-L;w+t_XvSmqRS`~r>AB!kD!a)DsaBV?zB5|NV8*@@vV8^6m%yT0!ke1RKphKkmQwCYa-S0(!<T}qn9@5;*T<3{c{(Fkqha=<?V)1)PfGXnJ8Jj_t1CWTr!>P(J|1QJ*pJo6P||0U1X{6L4eP%ITcoBnHawD>k7L*_5yjS9O;mSZg?DyYDm7%*Sj$jSZ*_%>^$N$~bPEF-!Af{TK~9stbPBU6s4bo}qURVFH(JyUHEs9=9W~^!0{1o9zC`)4oPF14k3l{yXc<1Aq?hcmp2x+(d5zu?QT{7^*r#6`i0bd^tDnxW;1@K#LyZ5LzJ5thA|30~(;k=fULh;}`aO~L=0T^E=g+UN*WP(A+pct<JOVhzdQ(sEQ#XU>|Ma)?UE9Bu|Negamd26Zs{VeG*wb-?&i+E*e|&JKe*DC*@9%#AQQ;*B"],[3,938,1,205,"c-mErff2wU2m><>b_){spNVU*wP)W`LWlrO9j~jw=~u)OF|fJ1Gl)3ckKw>rSbJN%?myEhuPREaB-5~QFRTmAOxPj7u9`lMKXd2hPpxP21{duiVg"],[4,1001,1,55,"c-k$9$q@iB5Q3~m(tm-@UhyHQG|6@RxpJpLgkC^i7`Omgh7MK"]],"8_01118182":[[2,622,1,1153,"c-nnZfsw=@2&9^%jnhIRrkhLjOLiU>QIq-kHK4Evs3B^kFio3`Zo#u{+fE(3g4Sq{+jW2(!3#b?#z*H6R07Gjin`uA$f6XJ^+4gCb59az?m%ore=S7M5M%W7HetuQ?@&!~=I9wCY7s^H8{x$qM@sUMh`@bE(lOy)Ggza^yo?>X24ODtOupOg6|-P6t0m@^5{r$IXe6ZWgT?eO@>+wQg%gh>G4k?qL{3YJZ2fU^uLc7-%U<bpzDO2`Za68bbiQ{gY#x7M!&+uNF~XNjL?>qMkOm-fC(!5t4R-&4T|SQ&@muv3^JLJ`<DTru>OIf-CU2aO%WxY?xt@;OS7mVD@AZO4S)9*BP^%gvkvNsp%E}h1<()`5)Ays(QcD$06*pUdBv(@@ZRxg+I^e_!k%|zh*sAGT5&H`uhYOM"],[3,778,1,871,"c-nPP3zCH}2+L`-dy4{|W1q$QU%^=d)%TlCRVX2$79dW%VQn~<_tLqdDhuA2R5rA8S(kOH1Cwp|LW|l@xUU7&N?mgQqLsEh8+sQJ@FU<-h^T7RJE`dDU`SR0<!jSRXD}FRmW5(9c4ncWZwSLToVt`kJ`UAqMYLGK?UC`yET<qHxfAJmJWk>8=NZ3XREf+HH$-RQS>9sJt-b0^3FBR<@}>F(_4m;cPo8+nUYw??Zjn7!@w!gEXPIpqj}rM7>6U+fnK2_pfLvvd{RZ~2?<2wf{my`je){<vcm&3Hq}08{?qj$YOP|aUo@rBT)W-+h;ZBw_M&yj1Gx;5;1JIORB{_WfrDvOC(4^ACpNRZ8{s6RyhoJ"],[4,889,1,235,"c-mczfepYQ2n2r`kSPkt{v(ls+NA9v2A_*SlX#QJO!`F3#GMd`@g<3ilk@of1;JRwSX$3Q;B7Bs9J4kxitM(=-7oD@J8!HDS{Mv{N}6+aM?^Xt6XxcnJj+m1y8-zyAIJ"],[5,1001,1,73,"c-k$A!4Uv32*Q{~aR2?diZ%}*2M~N|e%o<E*9{b)ybRX%oRrk+2iq+U5d"]],"9_011191":[[2,612,1,1215,"c-nPSiIKw~4BTqsHewfI38$JE(lT>;0E;-c4*Fl102K<Sc*rMMy5%82!=gZpHeMGCcjtmTo(AKqek<e`&#HXNSf3Dc(=Knf-MAxE@XG7frmRC&Y-8s-cF`Em((Emk@{~>{!D6?lO87SUfqmbJXy2WSWRyT)2Dtm_3*v1lAXZHT=z--WlZnBmb4nt^?Up`}+Hnxv%L0mHatLod0uCDa(Hdws9e7Cttv+qjrZvu^9qTkqx&SLN=90Y*8&7rKNCGN{H%z{H>K2LDPIY=`=at3=WMhV5tVrwc`<sL`HNRb04-0ped=>)#$QzGwyw6|AxeF>gnj>HOTX6mlT$N(J)XdNixm?wX>JVOTWg0Fi8!e^CaZADHqqC0rYOX!|R4tosN77Y?hM81L{|{EFCz|gKkMNEr<uc!Z;}6P~9I5"],[3,739,1,1109,"c-n1K339|B4AW~u`io%GXS4y*|34v9%RtUm7O;(wkC_FC9XEve8NnXrX`0-eFx_sr&6vW7P9cPD&UnLOUpp!Gbs{Z4L-_RKlZf+{h8PiT`RP^^;T;z97vou|Eip&lYNCKDcXIezbkNlAwCP540je(XsnY_|Q^f8^h+KWsOTKrlmbdwqC~2}>(xB@7Mb8}X3FE^TIr~w)u;k4+iahf+u(IUcx5iIWN(stJyq?}oFBH-RZF;nXxjK3Vd>;Mf_I@vy3Ele8qZ4+iDUGVlN}c@e1JKbDr%FSOt?B2tVO`hkE9YFwO5_72!(w?IUMZ!WKtZiQg~g0>`n0S48#ddweWV~t9!}2YFk4ftd`sVejVg6r0l!7=o<&QeII4x~wv~FqygMv5?wdA$rnB*|&osb786^Htyc_f>a2l`z(BBW8TFRmN$j_5?bNvH9d9*("],[4,842,1,315,"c-mc!3l0Mz2nFA1KzoTIu=l@_DIeQ(cZep84+N5pe|8q#6!SQSaDT}>F@@yHF_#;UotPyjh`9M>c?|UQlYxAiuL{J1bx>7%%OPzaMIALDbhzH4W^UfMU)PpZX=oJ?@rCLIJ(3?JR=CTO)&2MXY(K;6Da-"],[5,935,1,125,"c-l>jiw%H43__Wvv{QJ|{Z}G_pD0aQ!XpJD{dTTYg-;YwDB8Wzq(>I%sAa&1u_Mi8@~7J_z=e_4er)TW6M~}@&H"],[6,1001,1,47,"c-muN0D*rH@*kZ32Nnd98fxl5@K2pVT|?vFKXm{$3l5e"]],"9_313233":[[2,563,1,57,"c-kF`!3_W~2m+a=pkwI%D;cRgjw1mW{Fu*0@*G1&+7l4s9tx!-kE-qk2Z{+K"],[3,763,1,83,"c-l>g$q@h`3<9Y}ay1eAuPLLM_;3dvEI?EE2`XwWf=_suQz&8{<9e&9%`e)`%zd*DOI-;h"],[4,788,1,2173,"c-oaziE+dr3{*9-T?N=l7m!q=X0Az1^dTPmGL!Z32`sHv_y7b1BWNR<EdxF_fNl510mpGa`2ib0`)JzvdFzrL@^53;f_*ZFn|<Gp{V-yqr^Mhcr<}8!viCV~@)@;dF~fNRH^y~d*Y)|8WqrXVc5*?e2LMV2NJHFMn9nxmr~IzLAA3`$-AhX8_C|8DJs(f0tuz*=pzG7pk$hyPE6&W?t-PR_1cR8Rw-suqlWLfK2FVg;^}#oCZbIiAqZHuO#?-iig+S|An2QV!neiUaNV>4kp!+>4K9t3vGqKhxt(2-ztM8ko=*$;7wpPF8`To&cN8*bnCggX89vBt>6<?J)k@MvUC!l=FV6@lj0MXDCqWFMm`IO60@iJ=S+6F<W_4ZO}9P9IqP%YI*X+j%YQ?exkQqRz-^MU0?-XhPzl(19xO8bS;Q5AW<6#Z<_bU~r_Rr8rEVMZ%p%dWU|?H;w;qVbUwh=c$LIH3P)t^Zz#_6=}vC%G*zJDzNRp~q5>3+5=gk7mah{~7O%akUdzZ_HRLr0Mp`gV<OapV7T(C7WcYFgiatBpI)P=j%sta;fzp@rsE3W%AfC@qs8Vje&5TS$M#nMc2LADEv=sG_on9xyBwns!X`n7IEbg5=}Scx!%w;8SrA<#+RXu|Hm)A)fYh"],[3,904,0,689,"c-nnV+Y!Ss2-6VRz}~<fBOavt|L2Mj#$4O099}{|0LO!f7cL~4p?82*Su{pt#h-3xr*&^8+j}Y{wwf~OTB?p5AK->j01POb%xM#t26lv5>q#@_i9ruOnfab)9FiArT#V_kuT4J`&+&q|v$Miz?C`&!`%LctSY|N4C|*|4pD6ak?AP9cci6KJd$p<qae)=JKmQNk!*|C+VfGzAxb!D6tb3VD^7_IX1u$5P"],[2,804,0,421,"c-mb~+ZDwi2+I(6gW?9Vh8?8)|K?l>T0M<M!dn2ui{GnwU6+{wwzDu6^;X+#j#9!Zhjz4ZkI!*&X`FMFD{HMasZYFr03-o-vQ#3KGa0Iv=dO%H7R#!-GmZ*_9$WNB*WQk`W7aCdco|#w4^DJC$3iG>Pr&Ki(J+z`M-m*An_7{<v-NrYJ}Oax"],[3,912,2,839,"c-oDRff0is3;=%%mmrS8K+Mv4du@P_py2r`knjltd@+t=EJ-Pe2m=4nkui^~C`50n=#ezEu)Vf7xziaZXYN1_XrzLVZPier<}C8E9+UCJf@)X;?_sOH6_4ZrE9BzGzq<KV%Hdvlr|(Xks;B(uU$(G#-q1Xjeaf;2m#;iH@35POsAvRh*({&E`gVoDC-4KMqMm2"],[5,809,1,2541,"c-oy*33kLF2<0?QdWym6F>r3vbNkAsf-#-GVvIX{J}7`l3x8>Q&*eB^FQ5Fiwp%$s&m8TH%jYTeycpQZ$Dww)9%oj4x`Ffa9AH<Czgxh<zXuD-Km<_RQcB)gv`T^J^9u?e;63Hp5@EksTIg)cYHxR?DMtR;7~?tAvwdgren)I`?Quoc{)9RJbGvsj+pv$}d>Y}XUa*OO76**}Ma$NmCyNHaTJ3T)bOw7|49}f^&3$>t1Kv#FO3*^rwD5*ygqxgYN><hGJmO|PaE!*<$ZEt#%9{*3WM4m5x|4Pp>^=y)jko|2qioV^wbfdQYZc_Ypq>7=Qio^N$|7N2wT6|v&-B)zFs#F{H&^GN`bn57VQ90}EbJNe{9tDZmTWPd5WrYVb$IT8rNg|KHc@4jbdItxlOSx;fDbDNb!c|w!)x2S?tZ;qRf>yPHy)#o**9%r1x$&yuP#Bkia>`%Y>)k9Yg!q&uTjo1HRt?jod82KG4@@TIF6_hk>4+Z_&(S)ha}*g9LRhOdX21uMRrCIj0s3-8FeOqRduBrGjZl?%+=n_?opnAw0qo@e1*o$CFi#hxe>h|p2=$-E5CYa<nQ!R_lqDs2{G-uWm#q(HD1DwBclxtyEQ#Qb{P;b*Nw;HmDuvI9lN&ft;JpQgq#o01vyCbnIVWTPlyJrw43wqg7N)N`2n6@^lA"],[6,865,1,391,"c-n1G!4be92xA-U6v7_ee+;fcP}FPu#3TeIDwx@1v}k~@d!RL<2hQbjbhMgbZU~$4nJvy-r5lHV9S}?+YvNe0PPIdng&~S4sl#XRH8&KpYO1QxNBr;f@UrhGk&`scP$(B4kI9OSZHYJW0m(>4*8"],[7,1001,1,45,"c-ke2#}NPk41(Ck>^~rv#!Cc{LwAVpiMf}WlBF6jJ`Qg"]]}}
@@ -5299,538 +5585,15 @@ def penalty(box,t,s,m,h):
     return P
 
 
-CASES = [{'id': 12232,
-  'gauge': (1, 6),
-  'parent': [-1, 0, 1, 2, 3, 4, 5, 0, 7, 8, 9, 10, 11],
-  'A': [(0, 0, 100000000),
-        (46154574, 0, 69693855),
-        (64830846, 39458, 39131502),
-        (69093414, -1703714, 9520905),
-        (61998286, 18088529, -16993815),
-        (46147416, -33911189, -37005397),
-        (28133416, 43000000, -47779063),
-        (-46154566, 0, 69693872),
-        (-64830867, -39641, 39131319),
-        (-69093293, 1704943, 9520479),
-        (-61998011, -18089316, -16994154),
-        (-46147326, 33911135, -37005442),
-        (-28133454, -42999895, -47779050)],
-  'guess': [396681507684691,
-            1678934024079074,
-            3171309836436680,
-            3380939916574416,
-            796737374605686,
-            -146991428055369,
-            -588764891151131,
-            533330827626724,
-            2642558175633748,
-            2835710594654141,
-            748603846381715,
-            -562542009637208,
-            1514556957565746,
-            -3931491900705649,
-            5800402614670379,
-            -427828568154958,
-            -96742,
-            315843647344857,
-            -8402003250126592,
-            2563719689280913,
-            726696127727144,
-            -1112652906740753,
-            997410617843265961984,
-            -262947,
-            -42807],
-  'tr': [(9, 10, 11),
-         (8, 9, 10),
-         (8, 9, 11),
-         (10, 11, 12),
-         (7, 8, 11),
-         (7, 8, 10),
-         (7, 10, 12),
-         (0, 7, 12),
-         (0, 7, 11),
-         (6, 11, 12),
-         (0, 6, 11),
-         (0, 5, 12),
-         (5, 6, 12),
-         (0, 1, 5),
-         (0, 1, 6),
-         (1, 4, 6),
-         (1, 2, 4),
-         (1, 2, 5),
-         (4, 5, 6),
-         (2, 3, 5),
-         (2, 3, 4),
-         (3, 4, 5)],
-  'faces': [[7, 11, 13, 14, 10, 8],
-            [13, 17, 16, 15, 14],
-            [17, 19, 20, 16],
-            [19, 21, 20],
-            [21, 18, 15, 16, 20],
-            [11, 12, 18, 21, 19, 17, 13],
-            [12, 9, 10, 14, 15, 18],
-            [4, 5, 6, 7, 8],
-            [1, 5, 4, 2],
-            [0, 1, 2],
-            [3, 6, 5, 1, 0],
-            [9, 3, 0, 2, 4, 8, 10],
-            [11, 7, 6, 3, 9, 12]]},
- {'id': 11854,
-  'gauge': (1, 12),
-  'parent': [-1, 0, 1, 2, 3, 4, 0, 6, 7, 8, 9, 10, 11],
-  'A': [(0, 0, 100000000),
-        (-46914199, 0, 67847845),
-        (-64871729, -36534, 35143166),
-        (-66704127, -9446602, 3453881),
-        (-55752094, 27831483, -23253693),
-        (-39594828, -39027595, -39625325),
-        (45731368, 137146, 70711157),
-        (64716224, 199078, 41546498),
-        (70313570, -177242, 13517794),
-        (65736694, -9083365, -12197735),
-        (52965439, 23920151, -33020768),
-        (34310860, -36029851, -46879998),
-        (15501348, 43000000, -52588157)],
-  'guess': [2210547280032284,
-            3800122091193380,
-            6043697572909106,
-            4932297564027597,
-            2909781077075488,
-            117536747669561,
-            1453384786599768,
-            156989419557267,
-            983542016738883,
-            2812324691753804,
-            1396305729138623,
-            2284764378964634,
-            3688049624484168,
-            18779488210525744,
-            -3128915806713708,
-            -1271335088757467,
-            1720490303402646,
-            3615117218856858,
-            10792849369522264,
-            1069923620454517,
-            7257427725067991,
-            262198641058011,
-            997135875673055297536,
-            94179067580546121728,
-            1157022982855505152],
-  'tr': [(2, 3, 4),
-         (3, 4, 5),
-         (1, 2, 4),
-         (1, 2, 3),
-         (1, 3, 5),
-         (4, 5, 12),
-         (0, 1, 5),
-         (0, 1, 4),
-         (0, 4, 12),
-         (5, 11, 12),
-         (0, 5, 11),
-         (0, 6, 12),
-         (0, 6, 11),
-         (10, 11, 12),
-         (6, 10, 12),
-         (6, 7, 10),
-         (6, 7, 11),
-         (9, 10, 11),
-         (7, 9, 11),
-         (7, 8, 9),
-         (7, 8, 10),
-         (8, 9, 10)],
-  'faces': [[6, 10, 12, 11, 8, 7],
-            [2, 3, 4, 6, 7],
-            [0, 3, 2],
-            [1, 4, 3, 0],
-            [5, 1, 0, 2, 7, 8],
-            [10, 6, 4, 1, 5, 9],
-            [11, 12, 16, 15, 14],
-            [16, 18, 19, 20, 15],
-            [19, 21, 20],
-            [18, 17, 21, 19],
-            [17, 13, 14, 15, 20, 21],
-            [10, 9, 13, 17, 18, 16, 12],
-            [9, 5, 8, 11, 14, 13]]},
- {'id': 10921,
-  'gauge': (1, 12),
-  'parent': [-1, 0, 1, 2, 3, 0, 5, 6, 7, 8, 9, 10, 11],
-  'A': [(0, 0, 100000000),
-        (-47896814, 0, 65160561),
-        (-64483737, 179678, 29375075),
-        (-62240208, 20861154, -4538008),
-        (-49561850, -35061490, -27671949),
-        (45702537, 286498, 70912662),
-        (64698125, 385342, 42536222),
-        (70905198, 228495, 15653371),
-        (67853519, 3377927, -9069587),
-        (57163409, -15446169, -29969048),
-        (40841858, 28395509, -45062453),
-        (20748718, -37733832, -53133135),
-        (1992105, 43000000, -54022873)],
-  'guess': [28892414234061312,
-            63337596555964048,
-            80607396790776400,
-            50951971791591736,
-            -7287211221707652,
-            1603416878687275,
-            27784816579965564,
-            57129620629725712,
-            69667926398093432,
-            63862418566572552,
-            64096761219506728,
-            60025176983698960,
-            82681870470507424,
-            -46875309281557352,
-            39602921813066752,
-            3927533993187273,
-            14705174025503290,
-            15242633169369718,
-            70261498203506008,
-            -69808943581855224,
-            33124178382333140,
-            -18323611212855652,
-            996338275086455144448,
-            194878461922586918912,
-            3038072746584703488],
-  'tr': [(2, 3, 4),
-         (3, 4, 12),
-         (1, 2, 4),
-         (1, 2, 3),
-         (4, 11, 12),
-         (0, 1, 4),
-         (0, 1, 3),
-         (0, 3, 12),
-         (0, 4, 11),
-         (10, 11, 12),
-         (0, 5, 12),
-         (0, 5, 11),
-         (9, 10, 11),
-         (5, 10, 12),
-         (5, 6, 10),
-         (5, 6, 11),
-         (6, 9, 11),
-         (6, 7, 10),
-         (6, 7, 9),
-         (8, 9, 10),
-         (7, 8, 10),
-         (7, 8, 9)],
-  'faces': [[5, 8, 11, 10, 7, 6],
-            [2, 5, 6, 3],
-            [0, 2, 3],
-            [1, 0, 3, 6, 7],
-            [4, 8, 5, 2, 0, 1],
-            [10, 11, 15, 14, 13],
-            [15, 16, 18, 17, 14],
-            [18, 21, 20, 17],
-            [21, 19, 20],
-            [16, 12, 19, 21, 18],
-            [12, 9, 13, 14, 17, 20, 19],
-            [8, 4, 9, 12, 16, 15, 11],
-            [4, 1, 7, 10, 13, 9]]},
- {'id': 9021,
-  'gauge': (1, 12),
-  'parent': [-1, 0, 1, 2, 0, 4, 5, 6, 7, 8, 9, 10, 11],
-  'A': [(0, 0, 100000000),
-        (-48980947, 0, 61423600),
-        (-62879563, 11883328, 21203038),
-        (-57258279, -30036090, -10624393),
-        (46101099, 286911, 70212881),
-        (64812347, 361699, 42063762),
-        (71036577, 268407, 15967994),
-        (68676195, 574293, -7788799),
-        (59278896, 9400613, -28244524),
-        (44469129, -21092517, -43731236),
-        (26115593, 31957684, -53078098),
-        (5746171, -39314504, -55457756),
-        (-11964491, 43000000, -51613361)],
-  'guess': [-281402937172503,
-            -1886310700504633,
-            392642443993207,
-            1020426952521107,
-            1055337217178579,
-            1420302555678954,
-            2137262610590436,
-            3284325916526029,
-            3712731518602960,
-            3904706432702784,
-            2301678911587035,
-            -411866996209326,
-            1040386841770303,
-            -1769086659277537,
-            511056710065845,
-            981720546655835,
-            1660631811286449,
-            -787006501424994,
-            10152900294073636,
-            -1695959713987810,
-            3462795936966459,
-            -973876490257382,
-            995198947657568092160,
-            310029847560660647936,
-            4864435075686420480],
-  'tr': [(2, 3, 12),
-         (1, 2, 3),
-         (3, 11, 12),
-         (0, 1, 3),
-         (0, 1, 2),
-         (0, 2, 12),
-         (10, 11, 12),
-         (0, 3, 11),
-         (9, 10, 11),
-         (0, 4, 12),
-         (0, 4, 11),
-         (4, 10, 12),
-         (8, 9, 10),
-         (4, 5, 10),
-         (4, 5, 11),
-         (5, 9, 11),
-         (5, 6, 10),
-         (5, 6, 9),
-         (7, 8, 9),
-         (6, 8, 10),
-         (6, 7, 8),
-         (6, 7, 9)],
-  'faces': [[3, 7, 10, 9, 5, 4],
-            [1, 3, 4],
-            [0, 1, 4, 5],
-            [2, 7, 3, 1, 0],
-            [9, 10, 14, 13, 11],
-            [14, 15, 17, 16, 13],
-            [17, 21, 20, 19, 16],
-            [21, 18, 20],
-            [18, 12, 19, 20],
-            [15, 8, 12, 18, 21, 17],
-            [8, 6, 11, 13, 16, 19, 12],
-            [7, 2, 6, 8, 15, 14, 10],
-            [2, 0, 5, 9, 11, 6]]},
- {'id': 5888,
-  'gauge': (1, 12),
-  'parent': [-1, 0, 1, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-  'A': [(0, 0, 100000000),
-        (-49537334, 0, 58970482),
-        (-61346614, -17042967, 16510696),
-        (47118017, -2360901, 67874739),
-        (64920961, -3313883, 39360089),
-        (70368485, -3692095, 13864747),
-        (67829917, -3513506, -8796394),
-        (58964320, -7339478, -28207623),
-        (45110528, 12276760, -43198574),
-        (27951438, -26766889, -52692604),
-        (9098971, 33430145, -56085130),
-        (-10110563, -38973732, -52718173),
-        (-24989610, 43000000, -44749930)],
-  'guess': [44893645724860400,
-            126382560694063840,
-            21462826848804652,
-            80230089850268704,
-            35360663952007840,
-            117085879851179376,
-            210036606468655840,
-            220887333053695584,
-            230057049843851584,
-            201984465001980896,
-            145637982842676736,
-            64977576932145880,
-            157676957464170176,
-            10450582109414516,
-            6156338574070512,
-            -11871602598692478,
-            -29635915562848352,
-            -84107072098823472,
-            120184542555823424,
-            -161552248676524864,
-            77915900368609280,
-            -42490519823156992,
-            994197765739332370432,
-            461610064682777903104,
-            -20374508823039979520],
-  'tr': [(1, 2, 12),
-         (2, 11, 12),
-         (0, 1, 2),
-         (0, 1, 12),
-         (10, 11, 12),
-         (0, 2, 11),
-         (9, 10, 11),
-         (0, 3, 11),
-         (8, 9, 10),
-         (0, 3, 12),
-         (3, 4, 11),
-         (7, 8, 9),
-         (4, 9, 11),
-         (4, 5, 9),
-         (3, 10, 12),
-         (3, 4, 10),
-         (6, 7, 9),
-         (5, 6, 9),
-         (6, 7, 8),
-         (4, 5, 10),
-         (5, 8, 10),
-         (5, 6, 8)],
-  'faces': [[2, 5, 7, 9, 3],
-            [0, 2, 3],
-            [1, 5, 2, 0],
-            [7, 10, 15, 14, 9],
-            [10, 12, 13, 19, 15],
-            [13, 17, 21, 20, 19],
-            [17, 16, 18, 21],
-            [16, 11, 18],
-            [11, 8, 20, 21, 18],
-            [12, 6, 8, 11, 16, 17, 13],
-            [6, 4, 14, 15, 19, 20, 8],
-            [7, 5, 1, 4, 6, 12, 10],
-            [1, 0, 3, 9, 14, 4]]},
- {'id': 4765,
-  'gauge': (1, 12),
-  'parent': [-1, 0, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-  'A': [(0, 0, 100000000),
-        (-50284415, 0, 48095813),
-        (47850026, -8973536, 65951758),
-        (64926869, -12140407, 36939878),
-        (69658433, -13014859, 11785185),
-        (66812356, -12408848, -10082080),
-        (58201184, -10289363, -28589100),
-        (44987809, -17170373, -43008576),
-        (28674576, 12812659, -52389446),
-        (10788646, -28515444, -56209383),
-        (-7226832, 33898128, -54172124),
-        (-24123487, -32170242, -45626153),
-        (-35007261, 43000000, -35296452)],
-  'guess': [-138591158272730352,
-            -104501018477987904,
-            -140512923743415584,
-            -168341972027465088,
-            -252143840678102848,
-            -314115068640242944,
-            -334029878266574272,
-            -345305001196476864,
-            -268464411536088032,
-            -228426611535808192,
-            -141415302638589584,
-            -142145702766747136,
-            -283142798460977856,
-            -416710291892287104,
-            -482411377968066304,
-            -511028447064546368,
-            -1159273140559679744,
-            -174156677656684608,
-            -564374034427532096,
-            198578740915721792,
-            -287558133733830464,
-            475647998824053120,
-            993360049296592338944,
-            619349823953677844480,
-            -121163087814772883456],
-  'tr': [(1, 11, 12),
-         (10, 11, 12),
-         (0, 1, 11),
-         (0, 1, 12),
-         (9, 10, 11),
-         (0, 2, 11),
-         (8, 9, 10),
-         (2, 3, 11),
-         (3, 9, 11),
-         (7, 8, 9),
-         (3, 4, 9),
-         (4, 5, 9),
-         (5, 7, 9),
-         (6, 7, 8),
-         (5, 6, 7),
-         (0, 2, 12),
-         (5, 6, 8),
-         (2, 10, 12),
-         (4, 5, 8),
-         (2, 3, 10),
-         (4, 8, 10),
-         (3, 4, 10)],
-  'faces': [[2, 5, 15, 3],
-            [0, 2, 3],
-            [5, 7, 19, 17, 15],
-            [7, 8, 10, 21, 19],
-            [10, 11, 18, 20, 21],
-            [11, 12, 14, 16, 18],
-            [14, 13, 16],
-            [12, 9, 13, 14],
-            [9, 6, 20, 18, 16, 13],
-            [8, 4, 6, 9, 12, 11, 10],
-            [4, 1, 17, 19, 21, 20, 6],
-            [5, 2, 0, 1, 4, 8, 7],
-            [1, 0, 3, 15, 17]]},
- {'id': 12485,
-  'gauge': (1, 11),
-  'parent': [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-  'A': [(0, 0, 100000000),
-        (49264672, 0, 61534830),
-        (64670450, -105574, 31043481),
-        (67557580, -162326, 6016855),
-        (63291825, -340072, -14877267),
-        (54280854, -441776, -31575194),
-        (41133343, 6115422, -44520196),
-        (25255553, -16317410, -52749031),
-        (8226182, 24720118, -55810266),
-        (-9020855, 33725737, -53429508),
-        (-24225272, -39115232, -45988112),
-        (-37202647, 43000000, -31287059),
-        (-43186870, -40108230, -18396642)],
-  'guess': [-646180737497000704,
-            313774497216505088,
-            1388216962700065024,
-            1308815946041340672,
-            9782900844803989504,
-            13987033902927337472,
-            17468892987597576192,
-            17594572934443968512,
-            14339123129006860288,
-            13917115514638415872,
-            8005503591858028544,
-            15707983932394110976,
-            -889100940122256512,
-            -1572103521458434816,
-            -2388938678497662976,
-            -1130286615732834560,
-            -6115742751844313088,
-            -13068169052855863296,
-            12400430990424238080,
-            8046314933562686464,
-            -4957601168084660224,
-            2956827846059664384,
-            990359242269801971712,
-            883744962663642824704,
-            11019416160453181440],
-  'tr': [(0, 11, 12),
-         (10, 11, 12),
-         (9, 10, 11),
-         (8, 9, 10),
-         (7, 8, 10),
-         (6, 7, 8),
-         (0, 1, 12),
-         (0, 1, 11),
-         (5, 6, 7),
-         (1, 10, 12),
-         (1, 2, 10),
-         (1, 2, 11),
-         (4, 5, 7),
-         (4, 5, 6),
-         (2, 9, 11),
-         (4, 6, 8),
-         (2, 3, 10),
-         (3, 7, 10),
-         (2, 3, 9),
-         (3, 4, 7),
-         (3, 8, 9),
-         (3, 4, 8)],
-  'faces': [[0, 6, 7],
-            [6, 9, 10, 11, 7],
-            [10, 16, 18, 14, 11],
-            [16, 17, 19, 21, 20, 18],
-            [19, 12, 13, 15, 21],
-            [12, 8, 13],
-            [8, 5, 15, 13],
-            [17, 4, 5, 8, 12, 19],
-            [4, 3, 20, 21, 15, 5],
-            [3, 2, 14, 18, 20],
-            [9, 1, 2, 3, 4, 17, 16, 10],
-            [2, 1, 0, 7, 11, 14],
-            [1, 9, 6, 0]]}]
+CASES = [
+{'id': 12232, 'gauge': (1, 6), 'parent': [-1, 0, 1, 2, 3, 4, 5, 0, 7, 8, 9, 10, 11], 'A': [(0, 0, 100000000), (46154574, 0, 69693855), (64830846, 39458, 39131502), (69093414, -1703714, 9520905), (61998286, 18088529, -16993815), (46147416, -33911189, -37005397), (28133416, 43000000, -47779063), (-46154566, 0, 69693872), (-64830867, -39641, 39131319), (-69093293, 1704943, 9520479), (-61998011, -18089316, -16994154), (-46147326, 33911135, -37005442), (-28133454, -42999895, -47779050)], 'guess': [396681507684691, 1678934024079074, 3171309836436680, 3380939916574416, 796737374605686, -146991428055369, -588764891151131, 533330827626724, 2642558175633748, 2835710594654141, 748603846381715, -562542009637208, 1514556957565746, -3931491900705649, 5800402614670379, -427828568154958, -96742, 315843647344857, -8402003250126592, 2563719689280913, 726696127727144, -1112652906740753, 997410617843265961984, -262947, -42807], 'tr': [(9, 10, 11), (8, 9, 10), (8, 9, 11), (10, 11, 12), (7, 8, 11), (7, 8, 10), (7, 10, 12), (0, 7, 12), (0, 7, 11), (6, 11, 12), (0, 6, 11), (0, 5, 12), (5, 6, 12), (0, 1, 5), (0, 1, 6), (1, 4, 6), (1, 2, 4), (1, 2, 5), (4, 5, 6), (2, 3, 5), (2, 3, 4), (3, 4, 5)], 'faces': [[7, 11, 13, 14, 10, 8], [13, 17, 16, 15, 14], [17, 19, 20, 16], [19, 21, 20], [21, 18, 15, 16, 20], [11, 12, 18, 21, 19, 17, 13], [12, 9, 10, 14, 15, 18], [4, 5, 6, 7, 8], [1, 5, 4, 2], [0, 1, 2], [3, 6, 5, 1, 0], [9, 3, 0, 2, 4, 8, 10], [11, 7, 6, 3, 9, 12]]},
+{'id': 11854, 'gauge': (1, 12), 'parent': [-1, 0, 1, 2, 3, 4, 0, 6, 7, 8, 9, 10, 11], 'A': [(0, 0, 100000000), (-46914199, 0, 67847845), (-64871729, -36534, 35143166), (-66704127, -9446602, 3453881), (-55752094, 27831483, -23253693), (-39594828, -39027595, -39625325), (45731368, 137146, 70711157), (64716224, 199078, 41546498), (70313570, -177242, 13517794), (65736694, -9083365, -12197735), (52965439, 23920151, -33020768), (34310860, -36029851, -46879998), (15501348, 43000000, -52588157)], 'guess': [2210547280032284, 3800122091193380, 6043697572909106, 4932297564027597, 2909781077075488, 117536747669561, 1453384786599768, 156989419557267, 983542016738883, 2812324691753804, 1396305729138623, 2284764378964634, 3688049624484168, 18779488210525744, -3128915806713708, -1271335088757467, 1720490303402646, 3615117218856858, 10792849369522264, 1069923620454517, 7257427725067991, 262198641058011, 997135875673055297536, 94179067580546121728, 1157022982855505152], 'tr': [(2, 3, 4), (3, 4, 5), (1, 2, 4), (1, 2, 3), (1, 3, 5), (4, 5, 12), (0, 1, 5), (0, 1, 4), (0, 4, 12), (5, 11, 12), (0, 5, 11), (0, 6, 12), (0, 6, 11), (10, 11, 12), (6, 10, 12), (6, 7, 10), (6, 7, 11), (9, 10, 11), (7, 9, 11), (7, 8, 9), (7, 8, 10), (8, 9, 10)], 'faces': [[6, 10, 12, 11, 8, 7], [2, 3, 4, 6, 7], [0, 3, 2], [1, 4, 3, 0], [5, 1, 0, 2, 7, 8], [10, 6, 4, 1, 5, 9], [11, 12, 16, 15, 14], [16, 18, 19, 20, 15], [19, 21, 20], [18, 17, 21, 19], [17, 13, 14, 15, 20, 21], [10, 9, 13, 17, 18, 16, 12], [9, 5, 8, 11, 14, 13]]},
+{'id': 10921, 'gauge': (1, 12), 'parent': [-1, 0, 1, 2, 3, 0, 5, 6, 7, 8, 9, 10, 11], 'A': [(0, 0, 100000000), (-47896814, 0, 65160561), (-64483737, 179678, 29375075), (-62240208, 20861154, -4538008), (-49561850, -35061490, -27671949), (45702537, 286498, 70912662), (64698125, 385342, 42536222), (70905198, 228495, 15653371), (67853519, 3377927, -9069587), (57163409, -15446169, -29969048), (40841858, 28395509, -45062453), (20748718, -37733832, -53133135), (1992105, 43000000, -54022873)], 'guess': [28892414234061312, 63337596555964048, 80607396790776400, 50951971791591736, -7287211221707652, 1603416878687275, 27784816579965564, 57129620629725712, 69667926398093432, 63862418566572552, 64096761219506728, 60025176983698960, 82681870470507424, -46875309281557352, 39602921813066752, 3927533993187273, 14705174025503290, 15242633169369718, 70261498203506008, -69808943581855224, 33124178382333140, -18323611212855652, 996338275086455144448, 194878461922586918912, 3038072746584703488], 'tr': [(2, 3, 4), (3, 4, 12), (1, 2, 4), (1, 2, 3), (4, 11, 12), (0, 1, 4), (0, 1, 3), (0, 3, 12), (0, 4, 11), (10, 11, 12), (0, 5, 12), (0, 5, 11), (9, 10, 11), (5, 10, 12), (5, 6, 10), (5, 6, 11), (6, 9, 11), (6, 7, 10), (6, 7, 9), (8, 9, 10), (7, 8, 10), (7, 8, 9)], 'faces': [[5, 8, 11, 10, 7, 6], [2, 5, 6, 3], [0, 2, 3], [1, 0, 3, 6, 7], [4, 8, 5, 2, 0, 1], [10, 11, 15, 14, 13], [15, 16, 18, 17, 14], [18, 21, 20, 17], [21, 19, 20], [16, 12, 19, 21, 18], [12, 9, 13, 14, 17, 20, 19], [8, 4, 9, 12, 16, 15, 11], [4, 1, 7, 10, 13, 9]]},
+{'id': 9021, 'gauge': (1, 12), 'parent': [-1, 0, 1, 2, 0, 4, 5, 6, 7, 8, 9, 10, 11], 'A': [(0, 0, 100000000), (-48980947, 0, 61423600), (-62879563, 11883328, 21203038), (-57258279, -30036090, -10624393), (46101099, 286911, 70212881), (64812347, 361699, 42063762), (71036577, 268407, 15967994), (68676195, 574293, -7788799), (59278896, 9400613, -28244524), (44469129, -21092517, -43731236), (26115593, 31957684, -53078098), (5746171, -39314504, -55457756), (-11964491, 43000000, -51613361)], 'guess': [-281402937172503, -1886310700504633, 392642443993207, 1020426952521107, 1055337217178579, 1420302555678954, 2137262610590436, 3284325916526029, 3712731518602960, 3904706432702784, 2301678911587035, -411866996209326, 1040386841770303, -1769086659277537, 511056710065845, 981720546655835, 1660631811286449, -787006501424994, 10152900294073636, -1695959713987810, 3462795936966459, -973876490257382, 995198947657568092160, 310029847560660647936, 4864435075686420480], 'tr': [(2, 3, 12), (1, 2, 3), (3, 11, 12), (0, 1, 3), (0, 1, 2), (0, 2, 12), (10, 11, 12), (0, 3, 11), (9, 10, 11), (0, 4, 12), (0, 4, 11), (4, 10, 12), (8, 9, 10), (4, 5, 10), (4, 5, 11), (5, 9, 11), (5, 6, 10), (5, 6, 9), (7, 8, 9), (6, 8, 10), (6, 7, 8), (6, 7, 9)], 'faces': [[3, 7, 10, 9, 5, 4], [1, 3, 4], [0, 1, 4, 5], [2, 7, 3, 1, 0], [9, 10, 14, 13, 11], [14, 15, 17, 16, 13], [17, 21, 20, 19, 16], [21, 18, 20], [18, 12, 19, 20], [15, 8, 12, 18, 21, 17], [8, 6, 11, 13, 16, 19, 12], [7, 2, 6, 8, 15, 14, 10], [2, 0, 5, 9, 11, 6]]},
+{'id': 5888, 'gauge': (1, 12), 'parent': [-1, 0, 1, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'A': [(0, 0, 100000000), (-49537334, 0, 58970482), (-61346614, -17042967, 16510696), (47118017, -2360901, 67874739), (64920961, -3313883, 39360089), (70368485, -3692095, 13864747), (67829917, -3513506, -8796394), (58964320, -7339478, -28207623), (45110528, 12276760, -43198574), (27951438, -26766889, -52692604), (9098971, 33430145, -56085130), (-10110563, -38973732, -52718173), (-24989610, 43000000, -44749930)], 'guess': [44893645724860400, 126382560694063840, 21462826848804652, 80230089850268704, 35360663952007840, 117085879851179376, 210036606468655840, 220887333053695584, 230057049843851584, 201984465001980896, 145637982842676736, 64977576932145880, 157676957464170176, 10450582109414516, 6156338574070512, -11871602598692478, -29635915562848352, -84107072098823472, 120184542555823424, -161552248676524864, 77915900368609280, -42490519823156992, 994197765739332370432, 461610064682777903104, -20374508823039979520], 'tr': [(1, 2, 12), (2, 11, 12), (0, 1, 2), (0, 1, 12), (10, 11, 12), (0, 2, 11), (9, 10, 11), (0, 3, 11), (8, 9, 10), (0, 3, 12), (3, 4, 11), (7, 8, 9), (4, 9, 11), (4, 5, 9), (3, 10, 12), (3, 4, 10), (6, 7, 9), (5, 6, 9), (6, 7, 8), (4, 5, 10), (5, 8, 10), (5, 6, 8)], 'faces': [[2, 5, 7, 9, 3], [0, 2, 3], [1, 5, 2, 0], [7, 10, 15, 14, 9], [10, 12, 13, 19, 15], [13, 17, 21, 20, 19], [17, 16, 18, 21], [16, 11, 18], [11, 8, 20, 21, 18], [12, 6, 8, 11, 16, 17, 13], [6, 4, 14, 15, 19, 20, 8], [7, 5, 1, 4, 6, 12, 10], [1, 0, 3, 9, 14, 4]]},
+{'id': 4765, 'gauge': (1, 12), 'parent': [-1, 0, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'A': [(0, 0, 100000000), (-50284415, 0, 48095813), (47850026, -8973536, 65951758), (64926869, -12140407, 36939878), (69658433, -13014859, 11785185), (66812356, -12408848, -10082080), (58201184, -10289363, -28589100), (44987809, -17170373, -43008576), (28674576, 12812659, -52389446), (10788646, -28515444, -56209383), (-7226832, 33898128, -54172124), (-24123487, -32170242, -45626153), (-35007261, 43000000, -35296452)], 'guess': [-138591158272730352, -104501018477987904, -140512923743415584, -168341972027465088, -252143840678102848, -314115068640242944, -334029878266574272, -345305001196476864, -268464411536088032, -228426611535808192, -141415302638589584, -142145702766747136, -283142798460977856, -416710291892287104, -482411377968066304, -511028447064546368, -1159273140559679744, -174156677656684608, -564374034427532096, 198578740915721792, -287558133733830464, 475647998824053120, 993360049296592338944, 619349823953677844480, -121163087814772883456], 'tr': [(1, 11, 12), (10, 11, 12), (0, 1, 11), (0, 1, 12), (9, 10, 11), (0, 2, 11), (8, 9, 10), (2, 3, 11), (3, 9, 11), (7, 8, 9), (3, 4, 9), (4, 5, 9), (5, 7, 9), (6, 7, 8), (5, 6, 7), (0, 2, 12), (5, 6, 8), (2, 10, 12), (4, 5, 8), (2, 3, 10), (4, 8, 10), (3, 4, 10)], 'faces': [[2, 5, 15, 3], [0, 2, 3], [5, 7, 19, 17, 15], [7, 8, 10, 21, 19], [10, 11, 18, 20, 21], [11, 12, 14, 16, 18], [14, 13, 16], [12, 9, 13, 14], [9, 6, 20, 18, 16, 13], [8, 4, 6, 9, 12, 11, 10], [4, 1, 17, 19, 21, 20, 6], [5, 2, 0, 1, 4, 8, 7], [1, 0, 3, 15, 17]]},
+{'id': 12485, 'gauge': (1, 11), 'parent': [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'A': [(0, 0, 100000000), (49264672, 0, 61534830), (64670450, -105574, 31043481), (67557580, -162326, 6016855), (63291825, -340072, -14877267), (54280854, -441776, -31575194), (41133343, 6115422, -44520196), (25255553, -16317410, -52749031), (8226182, 24720118, -55810266), (-9020855, 33725737, -53429508), (-24225272, -39115232, -45988112), (-37202647, 43000000, -31287059), (-43186870, -40108230, -18396642)], 'guess': [-646180737497000704, 313774497216505088, 1388216962700065024, 1308815946041340672, 9782900844803989504, 13987033902927337472, 17468892987597576192, 17594572934443968512, 14339123129006860288, 13917115514638415872, 8005503591858028544, 15707983932394110976, -889100940122256512, -1572103521458434816, -2388938678497662976, -1130286615732834560, -6115742751844313088, -13068169052855863296, 12400430990424238080, 8046314933562686464, -4957601168084660224, 2956827846059664384, 990359242269801971712, 883744962663642824704, 11019416160453181440], 'tr': [(0, 11, 12), (10, 11, 12), (9, 10, 11), (8, 9, 10), (7, 8, 10), (6, 7, 8), (0, 1, 12), (0, 1, 11), (5, 6, 7), (1, 10, 12), (1, 2, 10), (1, 2, 11), (4, 5, 7), (4, 5, 6), (2, 9, 11), (4, 6, 8), (2, 3, 10), (3, 7, 10), (2, 3, 9), (3, 4, 7), (3, 8, 9), (3, 4, 8)], 'faces': [[0, 6, 7], [6, 9, 10, 11, 7], [10, 16, 18, 14, 11], [16, 17, 19, 21, 20, 18], [19, 12, 13, 15, 21], [12, 8, 13], [8, 5, 15, 13], [17, 4, 5, 8, 12, 19], [4, 3, 20, 21, 15, 5], [3, 2, 14, 18, 20], [9, 1, 2, 3, 4, 17, 16, 10], [2, 1, 0, 7, 11, 14], [1, 9, 6, 0]]}
+]
 def case(d):
     global TRIPLES,FACES,BASE,GUESS,GAUGE,PARENT
     TRIPLES,FACES,BASE,GUESS,GAUGE,PARENT=[d[k] for k in ('tr','faces','A','guess','gauge','parent')]
@@ -7718,6 +7481,175 @@ def section_angles():
         del f
     return report
 
+def cube_floor(x,scale=10**8):
+    n=x.numerator*scale**3//x.denominator
+    assert n>=0
+    a,b=0,1<<((n.bit_length()+2)//3)
+    while b-a>1:
+        m=(a+b)//2
+        if m**3<=n:a=m
+        else:b=m
+    assert a**3<=n<b**3
+    return Q(a,scale)
+
+def cube_up(x,scale=10**8):
+    return cube_floor(x,scale)+Q(1,scale)
+
+def envelope4(lines):
+    """Integral of max(c+q*y)^(-4). None denotes a nonpositive minimum."""
+    stack=[];br=[]
+    for q,c in sorted(lines):
+        if stack and q==stack[-1][0]:
+            stack.pop()
+            if br:br.pop()
+        while stack:
+            t=(stack[-1][1]-c)/(q-stack[-1][0])
+            if not br or t>br[-1]:break
+            stack.pop();br.pop()
+        if stack:br.append(t)
+        stack.append((q,c))
+    assert stack[0][0]<0<stack[-1][0]
+    h=[q*y+c for (q,c),y in zip(stack,br)]
+    if min(h)<=0:return None
+    s=1/(-3*stack[0][0]*h[0]**3)+1/(3*stack[-1][0]*h[-1]**3)
+    for u,v,a,b in zip(br,br[1:],h,h[1:]):
+        s+=(v-u)*(a*a+a*b+b*b)/(3*(a*b)**3)
+    return s
+
+def fixed_polygon(rows,g):
+    assert all(h-z*g>0 for x,y,z,h in rows)
+    sides=sorted({(Q(z)/(h-z*g),Q(x)/(h-z*g)) for x,y,z,h in rows})
+    assert len(sides)==13 and all((p,-q) in sides for p,q in sides)
+    neg=[(q,-p) for p,q in sides];pos=[(q,p) for p,q in sides]
+    assert neg[0][0]<0<neg[1][0] and neg[0][1]==neg[1][1]
+    for lines,chain in [(neg,[6,4,2,0,1,3,5,7]),(pos,[6,8,10,12,11,9,7])]:
+        for i,j in zip(chain,chain[1:]):
+            l,a=lines[i];r,b=lines[j]
+            assert l<r
+            for k,(q,c) in enumerate(lines):
+                d=(a-c)*(r-l)+(b-a)*(q-l)
+                assert (d==0 if k in (i,j) else d>0)
+    return neg,pos
+
+def centroid_obstruction(rows,integrate=envelope4):
+    if not __debug__:raise RuntimeError('Assertions must be enabled')
+    neg,pos=fixed_polygon(rows,Q(0))
+    s,p=integrate(neg),integrate(pos)
+    r3=s/p
+    lower_r=cube_floor(r3)
+    assert s>20 and Q(19,10)<lower_r and r3<8
+    assert (1+Q(3,2)*lower_r)*(2-lower_r)*13<1+lower_r
+    upper=(3*cube_up(r3)+2-r3)/r3
+    hi=max(q for q,c in neg)
+    assert min(q for q,c in neg)==-hi and hi==Q(273,410)
+    m=cube_floor(2/(3*hi*s))
+    costs=[Q(25,13)*m*(1-abs(q)/hi) if i<6 else 0 for i,(q,c) in enumerate(neg)]
+    knots=[Q(t,1000) for t in (0,38,78,129,195,261,356,491,656,826,960,1000)]
+    ref=[Q(t,1000) for t in (6,17,27,27,27,27,27,24,15,6,1)]
+    weights=[Q(0)]*len(knots);off=Q(0)
+    for j,(u,v,t) in enumerate(zip(knots,knots[1:],ref)):
+        d=1/(1-t)**4
+        weights[j]+=(v-u)*(3-2*u-v)*d
+        weights[j+1]+=(v-u)*(3-u-2*v)*d
+        off+=((1-4*t)*d-1)*(v-u)*(2-u-v)
+    weights[-2]+=2/((1-knots[-2])*r3)
+    cases=[(Q(0),neg[1][1])]+[neg[i] for i in (1,3,5,7)]
+    limits=[]
+    for (l,a),(r,b),ticks in zip(cases,cases[1:],[(0,8,12,14,15,16),(0,4,8,16),(0,16),(0,16)]):
+        grid=[(l+(r-l)*Q(k,16),a+(b-a)*Q(k,16)) for k in ticks]
+        limits.extend(zip(grid,grid[1:]))
+    values=[[Q(0)]*64 for _ in limits]
+    for t,w in zip(knots[1:-1],weights[1:-1]):
+        d=[v*t/(1-t) for v in costs]
+        for mask in range(1,64):
+            base=[(q,c-d[i] if mask>>i&1 else c) for i,(q,c) in enumerate(neg)]
+            for j,extra in enumerate(limits):
+                u=integrate(base+list(extra))
+                dec=Q(1) if u is None else max(Q(0),1-cube_up(s/u))
+                values[j][mask]+=w*(1-t)*dec
+    low,j,mask=min((off+(12*f[k]+13*f[63-k])/25,j,k) for j,f in enumerate(values) for k in range(64))
+    assert -Q(4,1000)<off<0 and 2*(1+off-1/lower_r**2)>1
+    assert upper<Q(672,10000)<Q(674,10000)<low and 3*(low-off)<1
+    weight=sum(w*(1-t) for w,t in zip(weights[1:-1],knots[1:-1]))
+    return dict(S_minus=s,S_plus=p,ratio=r3,upper=upper,lower=low,worst=(j,mask),bins=len(limits),constant=off,weight=weight)
+
+def orientation_cells(table):
+    if not __debug__:raise RuntimeError('Assertions must be enabled')
+    half=[(20,25),(26,13),(273,39),(234,-39),(18,-12),(144,-216)]
+    A=[(0,1)]+half+[(-x,y) for x,y in reversed(half)]
+    dot2=lambda a,b:a[0]*b[0]+a[1]*b[1]
+    def path(seq):
+        p=A[seq[0]]
+        pts=[]
+        for j in seq:
+            q=A[j];d=Q(dot2(p,q),dot2(q,q))
+            assert d>0
+            p=tuple(d*t for t in q)
+            pts.append(tuple(t/dot2(p,p) for t in p))
+        return pts,p
+    def signed(a,x,y):
+        u,v=dot2(a,x),dot2(a,y);w=u*u+u*v+v*v
+        if u>v:u,v=v,u
+        q=8*w if u>=0 else -w if v<=0 else -w+9*v**3/(v-u)
+        return abs(x[0]*y[1]-x[1]*y[0])*q
+    def check(a,b,w):
+        t,p=b;z=dot2(p,w)
+        assert z>0 and dot2(a,w)<0
+        e=tuple(Q(i,z) for i in w)
+        v=t+[e]
+        assert sum(signed(a,x,y)for x,y in zip(v,v[1:]))<0
+    count=short=boxes=0
+    for root in range(7):
+        for h in range(13):
+            if root==0 and h>=6:continue
+            u,v=A[h],A[(h+1)%13]
+            f=path([(root+j)%13 for j in range((h-root)%13+1)])
+            g=path([(root-j)%13 for j in range((root-h-1)%13+1)])
+            assert dot2(u,v)>0
+            if min(len(f[0]),len(g[0]))==1:
+                b=f if len(f[0])>1 else g
+                m=dot2(A[root],A[root])
+                assert dot2(b[0][-1],b[0][-1])*m*dot2(u,v)**2>dot2(u,u)*dot2(v,v)
+                short+=1;continue
+            row=table[count];count+=1;i=0
+            ray=lambda t:tuple((1024-t)*a+t*b for a,b in zip(u,v))
+            assert len(row)%3==0
+            for j,x,y in zip(row[::3],row[1::3],row[2::3]):
+                a=(x,y)
+                assert i<j<=1024 and dot2(a,A[root])>0
+                check(a,f,ray(i));check(a,g,ray(j))
+                i=j;boxes+=1
+            assert i==1024
+    assert (short,count,boxes)==(13,71,85) and count==len(table)
+    return short,count,boxes
+
+def shape_constants(v):
+    h=[1,41,41,410,370,37,481]
+    a=[(0,1),(20,25),(26,13),(273,39),(234,-39),(18,-12),(144,-216)]
+    for j in range(1,7):
+        x,y=a[j];b,c=a[j-1]
+        assert (x*x+y*y)*h[j-1]==(x*b+y*c)*h[j]
+    R=Q(410,273);D=Q(481,216)
+    assert min(Q(k,x) for k,(x,y) in zip(h[1:],a[1:]))==R
+    assert min(Q(k-y,x) for k,(x,y) in zip(h[1:],a[1:]))==Q(4,5)
+    assert min(Q(k,-y) for k,(x,y) in zip(h[1:],a[1:]) if y<0)==D
+    c=2-Q(16,5)/v['S_plus'];g=4*R*D**3/(3*v['S_minus'])
+    assert Q(1,2)<c<Q(9,10)<1<g
+    cap=Q(1,25)
+    assert g*(1-cap)**3>c+(c-Q(1,2))*cap/(1-cap)
+    assert 0<v['lower']-v['constant']<cap*v['weight']
+    return c,g,(v['lower']-v['constant'])/v['weight']
+
+
+
+def check_lift(rows):
+    z=orientation_cells([[1024,-300,1],[1024,-300,1],[1024,-300,1],[1024,-300,1],[1024,-10,6],[1024,-9,8],[1024,-9,8],[1024,-9,8],[1024,-9,8],[335,-7,50,446,2,50,508,6,50,555,52,295,596,64,293,645,78,290,710,94,285,833,20,46,1024,6,10],[1024,10,7],[1024,12,-1],[1024,10,-6],[1024,9,-7],[1024,9,-7],[1024,9,-7],[1024,23,-45],[1024,-5,11],[1024,-5,11],[1024,-5,11],[472,28,299,713,104,281,1024,28,42],[1024,10,6],[1024,12,-1],[1024,10,-6],[1024,35,-36],[1024,7,-10],[1024,23,-45],[1024,2,-12],[1024,2,-12],[1024,-7,50],[1024,-7,50],[624,83,288,1024,7,10],[1024,10,6],[1024,12,-1],[1024,11,-6],[1024,9,-8],[1024,7,-10],[1024,4,-11],[1024,-23,-299],[1024,-8,-49],[1024,-8,-49],[1024,50,296],[826,135,268,1024,7,9],[1024,10,6],[1024,12,-1],[1024,11,-6],[1024,9,-8],[1024,7,-10],[1024,4,-11],[1024,-23,-299],[1024,-166,-250],[1024,-166,-250],[1024,-166,-250],[1024,1745,2440],[1024,10,6],[1024,12,0],[1024,11,-5],[1024,9,-8],[1024,7,-10],[1024,100,-283],[38,-2385,-29905,1024,-4,-11],[1024,-1898,-2323],[1024,-10,-7],[1024,-10,-7],[1024,-10,-7],[1024,42,27],[1024,12,1],[1024,11,-5],[1024,9,-8],[1024,27,-42],[1005,4,-11,1024,31,-298]])
+    v=centroid_obstruction(rows)
+    shape_constants(v)
+    print("Fixed 13 directions, all offsets free, one section minimum: 15 facets necessary and sufficient.",z)
+
+
+
 def check_two_mirrors():
     # The last row is used with both signs of Y. Each nonroot X sign occurs.
     base=[[20,0,25,41],[26,0,13,41],[273,0,39,410],[234,0,-39,370],
@@ -7746,6 +7678,7 @@ def check_two_mirrors():
         if len(ends)!=2 or (margin>=0 if i==0 else margin<=0):
             raise ArithmeticError('polygon')
     print("Sharp section: 13 sides, one radial minimum. Two mirrors, 15 facets, 25 vertices.")
+    check_lift(rows)
 
 
 """All strict blockers, conditional only on the remaining tree shapes."""
@@ -7761,7 +7694,7 @@ def check_relations(bases):
     # A cycle away from the root gives a smaller root component. Its shape
     # cannot occur in the table of 13-vertex trees.
     wanted={shape(t)for t in bases}
-    if len(wanted)!=len(bases) or len(bases)!=75:raise ArithmeticError()
+    if len(wanted)!=len(bases) or len(bases)!=74:raise ArithmeticError()
     def per(t):
         t=tuple(t)
         @lru_cache(None)
@@ -7875,8 +7808,11 @@ def check_mirror_quotients():
     table={canon(parents(trees(13)[i])):i for i in survivors}
     if len(table)!=99:raise ArithmeticError()
     excluded=set(covered.exclusions)|{8951}
-    if not (len(excluded)==24 and excluded<=set(survivors)):raise ArithmeticError()
+    if not (len(excluded)==25 and excluded<=set(survivors)):raise ArithmeticError()
     bases=[parents(trees(13)[i]) for i in survivors if i not in excluded]
+    left=[covered.screen(i,parents(trees(13)[i])) for i in survivors if i not in excluded]
+    if not all(left):raise ArithmeticError("new complete exclusion")
+    print("Conditional on the 99 shapes alone: marked depth at least 5;",sum(map(len,left)),"choices before old mark filters.")
     size,queries=check_relations(bases)
     print("Conditional on the 99-tree input, at most",size,"tree types. At least 8 unique blockers including a run of 3, at most 32 assignments.",queries,"shape checks.")
     results=mirror(table)
