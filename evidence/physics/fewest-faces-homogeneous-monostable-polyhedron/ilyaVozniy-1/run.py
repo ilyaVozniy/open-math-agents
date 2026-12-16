@@ -6947,8 +6947,211 @@ def check_half_turn_witness():
     require(len(d['V'])==26 and len(d['F'])==15)
     require(all(abs(v)>Q(93,10000) for v,_ in d['signs']))
 
+
+
+# Central sections, sharpness and the conditional mirror application.
+"""All continuous separating angles for a polygonal central section.
+Integer arithmetic. angle_tables(p) returns the attainable upper bounds at a grid ray."""
+from functools import lru_cache
+def angle_tables(p,constant=440,L=10**11,ratio=80):
+    if not (1<=ratio<=80 and L%10==0):raise ArithmeticError()
+    K=L*ratio//10
+    N=4*p; D=N//2
+    quad=[(i,p)for i in range(p)]+[(p,p-i)for i in range(p)]
+    half=quad+[(v,-u)for u,v in quad]+[(0,-p)]
+    rays=[(-u,v)for u,v in half[:0:-1]]+half
+    data=[(u,v,u*u+v*v)for u,v in rays]
+    extra=(constant*L+8*p*p-1)//(8*p*p)
+    cache={}
+    def f(a,steps):
+        start=N-a
+        # Extend cached prefixes only if a larger piece budget is requested.
+        if a==0:return [0]*(steps+1)
+        if a in cache:V,res=cache[a]
+        else:V,res=[0]*(2*N+1),[0]
+        for k in range(len(res),steps+1):
+            # Previous denominators have all been rounded up to L.
+            B=[0]*(2*N+1)
+            stack=[(start,2*N,start,2*N)]
+            while stack:
+                lo,hi,beg,end=stack.pop()
+                if lo>hi:continue
+                j=(lo+hi)//2
+                w,x,T=data[j]; mult=K if j<=N else -L
+                imax=-1;P=-1;Q=1
+                r=max(beg,j-D);t=min(end,j)
+                for i in range(r,t+1):
+                    u,v,S=data[i]
+                    e=u*w+v*x;g=v*w-u*x
+                    z=e*u;y=w*S;E=e**4
+                    h=3*S*E*V[i]+mult*e*g*(z*z+z*y+y*y)
+                    b=S**3
+                    if i<N<j and e:
+                        h=h*v-(K+L)*E*u**3;b*=v
+                    if h*Q>=P*b:imax=i;P=h;Q=b
+                if P<0 or imax<0:raise ArithmeticError()
+                q=3*Q*T*T
+                B[j]=(P+q-1)//q+extra
+                stack.append((lo,j-1,beg,imax))
+                stack.append((j+1,hi,imax,end))
+            V=B
+            # Any endpoint at or beyond b pays the undamped loss [t,b].
+            # The angle of one grid step is at least 1/(2p).
+            b=N
+            for t in range(N-1):
+                u,_,S=data[N+t]
+                z=V[N+t]*2*p
+                if not u or (b-t)*L*u*u<=z*S:continue
+                q=t+z*S//(L*u*u)+1
+                if q>=b:continue
+                while q<b:
+                    w,_,T=data[N+q]
+                    if (q-t)*L*w*w>z*T:b=q;break
+                    if q>=3*p:break
+                    q+=1
+                if b<N and t>=b-1:break
+            res.append(b)
+        cache[a]=(V,res)
+        return res
+    def covers(x,y,a0,a1):
+        if x+y>N:return False
+        # Compare pi-(angle x + angle y) with angle a1 - angle a0.
+        u,v=half[x];w,z=half[y];c,d=half[a0];g,h=half[a1]
+        return u*w-v*z<=0 and g*c+h*d>=0 or (
+            (u*z+v*w)*(g*c+h*d)>=(u*w-v*z)*(g*d-c*h) and
+            not (x+y==N and a1-a0==N))
+    return f,covers,N,cache
+
+def section_angles():
+    report=[]
+    for p,ratio,goals in [(512,80,[(13,3,6),(14,1,2)]),(384,67,[(14,1,7)])]:
+        f,valid,N,cache=angle_tables(p,ratio=ratio)
+        for total,first,last in goals:
+            # One can interchange the arcs; use only the shorter side on the left.
+            # Short cases with fewer than fourteen pieces are covered by padding.
+            cells=[(0,N)]
+            done=0
+            while cells:
+                a,b=cells.pop()
+                x=f(b,last);y=f(N-a,total-first)
+                if all(valid(x[j],y[total-j],a,b)for j in range(first,last+1)):
+                    done+=1
+                else:
+                    if b-a<=1:raise ArithmeticError((p,ratio,a,b,total,first,last))
+                    c=(a+b)//2
+                    cells.extend(((a,c),(c,b)))
+            report.append((total,first,last,ratio,done))
+        cache.clear()
+    return report
+
+
+def check_two_mirrors():
+    # The last row is used with both signs of Y. Each nonroot X sign occurs.
+    base=[[20,0,25,41],[26,0,13,41],[273,0,39,410],[234,0,-39,370],
+          [18,0,-12,37],[144,1,-216,481]]
+    rows=[[0,0,1,1]]+[[e*x,g*y,z,h] for x,y,z,h in base for e in (-1,1)
+                       for g in ((1,-1) if y else (1,))]
+    v=verify(rows)
+    G=v['G']
+    if (v['stable']!=[0] or len(v['V'])!=25 or len(v['F'])!=15 or
+        G!=(0,0,Q(2860638948009307,399396611826154800)) or
+        min(m for m,j in v['signs'][1:])<=Q(87,100000)):
+        raise ArithmeticError('solid')
+    # The section Y=0 merges only the pairs with the same X sign in the last row.
+    D=[(0,1,1)]+[(s*x,z,h)for s in (-1,1)for x,y,z,h in base]
+    H=[h-z*G[2]for x,z,h in D]
+    for i,(x,z,h) in enumerate(D):
+        ends=set()
+        for u,w,q in D:
+            det=x*w-z*u
+            if det==0:continue
+            X=Q(h*w-z*q,det)
+            Z=Q(x*q-h*u,det)
+            if all(a*X+b*Z<=c for a,b,c in D):ends.add((X,Z))
+        margin=max(H[i]*(x*u+z*w)/(H[j]*(x*x+z*z))-1
+                   for j,(u,w,q)in enumerate(D)if i!=j)
+        if len(ends)!=2 or (margin>=0 if i==0 else margin<=0):
+            raise ArithmeticError('polygon')
+    print("Sharp section: 13 sides, one radial minimum. Two mirrors, 15 facets, 25 vertices.")
+
+
+def check_mirror_quotients():
+    import itertools
+    survivors=[3123, 3312, 3446, 3953, 4185, 4205, 4235, 4236, 4237, 4349, 4532, 4552, 4573, 4763, 4764, 4765, 5696, 5818, 5886, 5887, 5888, 7389, 8113, 8445, 8465, 8486, 8676, 8677, 8678, 8811, 8933, 8951, 8988, 9009, 9016, 9019, 9020, 9021, 9313, 9435, 9521, 9522, 9523, 9639, 9640, 9641, 10271, 10575, 10595, 10804, 10805, 10853, 10864, 10888, 10909, 10916, 10919, 10920, 10921, 11022, 11043, 11053, 11054, 11055, 11172, 11250, 11251, 11299, 11347, 11403, 11582, 11602, 11806, 11826, 11842, 11849, 11852, 11853, 11854, 11874, 11900, 11901, 11902, 11954, 12025, 12026, 12028, 12048, 12231, 12232, 12252, 12272, 12293, 12321, 12396, 12415, 12483, 12484, 12485]
+    @lru_cache(None)
+    def trees(n):
+        z=[]
+        def f(t,l,s):
+            if not s:z.append(t);return
+            for j in range(l,s+1):
+                for q in trees(j):
+                    if t and j==l and q<t[-1]:continue
+                    f(t+(q,),j,s-j)
+        f((),1,n-1)
+        return tuple(sorted(z))
+    def parents(t):
+        p=[-1]
+        def f(q,i):
+            for v in q:
+                j=len(p);p.append(i);f(v,j)
+        f(t,0)
+        return p
+    def canon(p,tag=()):
+        C=[[]for _ in p]
+        for i in range(len(p)-1,-1,-1):
+            a=(int(i in tag),tuple(sorted(C[i])))
+            if i:C[p[i]].append(a)
+        return a
+    def lift(p,t):
+        # Number each pair by its index first, then its reflected copy at the end.
+        v=p[:];t=sorted(t);b={i:len(p)+j for j,i in enumerate(t)}
+        for i in t:v.append(b.get(p[i],p[i]))
+        roots=[i for i in range(1,len(p)) if i not in b and p[i] in b]
+        yield v,b
+        for j in range(1,1<<len(roots)):
+            h=v[:]
+            for k,i in enumerate(roots):
+                if j>>k&1:h[i]=b[p[i]]
+            yield h,b
+
+    def mirror(filtered):
+        good=[];N=0;single=0;one=[]
+        for num in range(1,7):
+            seen=set()
+            for u in trees(13-num):
+                p=parents(u)
+                for t in itertools.combinations(range(1,13-num),num):
+                    key=canon(p,t)
+                    if key in seen:continue
+                    N+=1;seen.add(key)
+                    lifts=[canon(g)for g,_ in lift(p,t)]
+                    if not all(q in filtered for q in lifts):continue
+                    single+=1
+                    if any(j in t for j in p):
+                        good.append([p,t,[filtered[q]for q in lifts]])
+                    else:one.append(num)
+        return N,single,good,{i:one.count(i)for i in set(one)}
+
+    if len(trees(13))!=12486:raise ArithmeticError()
+    table={canon(parents(trees(13)[i])):i for i in survivors}
+    if len(table)!=99:raise ArithmeticError()
+    results=mirror(table)
+    if results!=(143492,26,[[[-1,0,1,2,3,4,5],(1,2,3,4,5,6),[12232]]],{1:24,2:1}):
+        raise ArithmeticError(results[:2])
+    return results
+
+
+def section_proof():
+    cert=section_angles()
+    print("Central section with a unique radial minimum: at least 13 sides.",cert)
+    q=check_mirror_quotients()
+    print("Conditional on the 99-tree list from PR 298245, reflection quotients:",q[1],"->",len(q[2]))
+    check_two_mirrors()
+
+
 if __name__=='__main__':
     new_results()
+    section_proof()
     radial_proof()
     check_half_turn_witness()
     panels=half_turn_proof()

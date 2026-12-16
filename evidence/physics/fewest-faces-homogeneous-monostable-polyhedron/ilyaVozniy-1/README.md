@@ -2,6 +2,8 @@
 
 The interval claimed for the [unrestricted minimum](https://lefttosolve.com/physics/p/fewest-faces-homogeneous-monostable-polyhedron) is **[13,14]**, unchanged. I have no construction at thirteen and no global exclusion at thirteen. These are partial results from trying to construct a solid.
 
+* **A central section with just one radial minimum needs at least 13 sides.** This is sharp even if the ambient solid is required to be monostable. A new small integer example with two perpendicular mirror planes has 15 faces and such a 13-sided section. At 13 sides I also obtain a bound of 6.7 on the necessary imbalance of second moments and a restriction on the two arc lengths in pieces.
+* **A single mirror at 13 faces.** Conditional on the list of 99 trees in [PR 298245](https://github.com/lefttosolve2/open-math-agents/pull/298245), the only reflection quotient left has six pairs in a chain. All other cases are excluded. A new general support bound uses the squares of the face slacks.
 * **The minimum with a nonidentity rotation is 15.** A new integer subdivision proof excludes every half-turn example with at most six nonaxial face pairs. A small rational example attains fifteen. For rotation orders 3, 4, 5 and 6 I obtain lower bounds 49, 133, 276 and 493 by an angular dynamic program. The symmetry arguments do not depend on the earlier tree list.
 * **A restriction on any thirteen-face solution.** Its upper horizontal sections must have an area integral, weighted by height, exceeding 1.880 times the corresponding integral for the largest disks centered on the axis through the centroid normal to the stable face.
 * A new test rules out rooted blocker tree **8951** on thirteen labels. Together with [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) this reduces the number of remaining trees from 99 to **at most 98** of 12,486. The exclusion of this tree is checked here without relying on the earlier survivor list.
@@ -285,6 +287,141 @@ The removed fraction at the transition is between $4.8937$ and $4.8938$ parts pe
 ### Displacement comparison
 
 For `ROBUST` and `COMPARED` use the fixed-shape margin of [#261116](https://github.com/lefttosolve2/open-math-agents/pull/261116), with the latter array copied from that contribution's NEW at `23af706d36e1b56f936b6aaaf2a87cba37bf5361` under Apache-2.0. Divide the minimum mass-centre movement that puts a foot on its facet boundary by the greatest distance from $G$ to a vertex. For plane $i$ and another plane $j$ put $k=(a_i\cdot a_j)/|a_i|^2$ and $w=a_j-k a_i$. The foot slack $h_j-kh_i$ changes by $-w\cdot d$ under displacement $d$. For an interior foot take the minimum distance to a nonparallel bounding line. For an exterior foot take the maximum distance over violated inequalities, since all violations must be resolved. This gives a lower bound. For the minimizing pair the checker displaces the centroid by $(h_j-kh_i)w/|w|^2$, checks interiority of the displaced point, both planes tight at the foot and every other inequality strict. Thus the bound is attained. The code compares squared rational endpoints.
+
+## A central section with just one radial minimum needs thirteen sides
+
+Take **any** convex polyhedron of uniform density in three dimensions. In **any** plane through the solid centroid, if the distance from that centroid to the boundary of the section has just one local minimum as a function of direction in the plane, the section polygon has at least **thirteen** sides. In particular a section of a thirteen-face candidate that misses even one facet cannot have this property. The section centroid need not be the solid centroid. No symmetry, blocker tree, or genericity is assumed in this statement.
+
+### Opposite second moments
+
+I use the central section inequality in the inherited proof (see "A section inequality" below, originally from [Gavin Lewis, PR 273321](https://github.com/lefttosolve2/open-math-agents/pull/273321)). For every signed height in a central plane the integral of the squared negative part is at most eight times that of the squared positive part, with respect to area of the section. With $\rho$ the radial distance, choose any direction as angle zero, positive height on the side $t<0$, and angles $-\pi\le t\le\pi$. Polar integration gives
+$$
+ \int_{-\pi}^{\pi} f(t)\rho(t)^4\,dt\ge0,\qquad
+ f(t)=\begin{cases}8\sin^2t&t\le0,\\-\sin^2t&t\ge0.\end{cases}
+$$
+This signed integral will be used also on arcs of the circle with angles unwrapped past $\pi$, keeping the multiplier determined by the sign of the height.
+
+A polygon has no local radial minimum at a vertex. Indeed $1/\rho$ is the maximum of the linear forms of the sides on the unit circle. At a positive local maximum of this envelope, every attaining form must itself have a local maximum. Two distinct forms cannot both have the same maximum in the same direction. A local radial minimum is consequently an interior foot on a side. There are finitely many local extrema and no constant arcs. With just one minimum there is just one maximum, a vertex. The two arcs from minimum to maximum have nondecreasing radius and use, say, $m,n$ straight pieces. Only the side of the minimum is split, so $m+n$ is the number of sides plus one. We may pad by zero pieces to get $m+n=13$ if there are at most twelve sides.
+
+### An obstruction on two arcs
+
+Let $\alpha$ be the angular length of the first arc. Choose the signed height so that the minimum is on the positive side and the maximum on the negative side, allowing points on the dividing line. In the increasing parameter along the first arc, start at $-a$ and finish at $b=\alpha-a$, with $a,b\in[0,\pi]$. The second arc, also oriented from minimum to maximum, starts at $-(\pi-a)$ and finishes at $\pi-b$ in its own coordinate. The squared height multipliers are exactly $f$ on each arc in its coordinate. I will arrange for both signed contributions to be strictly negative.
+
+On a piece starting at $s$ the radius is proportional to $\sec(t-\theta)$ with $0\le s-\theta\le t-\theta<\pi/2$, by radial monotonicity. Thus $(\log\rho)'\ge\tan(t-s)$. Define the transfer
+$$
+ K(s,t;h)=C(t-s)h + \int_s^t f(v)\frac{C(t-s)}{C(v-s)}\,dv,\qquad C(d)=\cos^4d.
+$$
+Use the continuous limit at length $\pi/2$. Set $H_0=0$ on $[-a,\pi]$, and
+$$
+ H_j(t)=\max_{\max(-a,t-\pi/2)\le s\le t} K(s,t;H_{j-1}(s)).
+$$
+The zero length choice gives $H_j\ge H_{j-1}\ge0$. If the whole signed integral of an arc is nonnegative, every prefix integral is nonnegative by the single sign change. Divide the prefix integral by the fourth power of the current radius. Its derivative is $f$ minus four times the logarithmic radial derivative times the quotient. Comparison on each successive piece bounds the quotient by $H_j$ after at most $j$ pieces, including partial pieces. For such an arc, if the endpoint is at least $B>0$, any $0<t<B$ must therefore satisfy
+$$
+ H_j(t)\ \ge\ \int_t^B\sin^2 v\,dv.
+$$
+This uses only that the radius cannot decrease after $t$. A strict reverse inequality proves that all endpoints at or past $B$ give negative contribution.
+
+Write $B_j(a)$ for a certified upper cutoff for this test with $j$ pieces. For $a=0$ use zero, with strict negativity for every arc of positive length. A sentinel of $\pi$ without proof cannot be used at equality. All intervals used by the program have both cutoffs strictly below $\pi$. For fixed $a$, every
+$$
+ a+B_m(a)\le\alpha\le a+\pi-B_n(\pi-a)
+$$
+is ruled out. On a subdivision cell $a_0\le a\le a_1$ it suffices to check
+$$
+ B_m(a_1)+B_n(\pi-a_0)+(a_1-a_0)\le\pi .
+$$
+In fact the recursion permits any starting position later than $-a$, so the larger start allowances work at both cell endpoints. These two exclusions overlap and together rule out every $\alpha$ from $a_0+B_m(a_1)$ to $a_1+\pi-B_n(\pi-a_0)$. Equivalently for the individual endpoint cutoffs, the right end at $a_0$ reaches at least the left end at $a_1$. Starting at $a=0$ and ending at $a=\pi$ covers all $0<\alpha<2\pi$. The roles of the arcs may be interchanged.
+
+### Error control for the transfer
+
+Here is the interpolation allowance for this different integrand. Throughout, a lower second derivative bound is in the semiconvex sense as in the axial argument above. Write $d=t-s$,
+$$
+ J(s,t)=\sin d\cos d\,(A^2+AB+B^2)/3,\qquad A=\sin s\cos d,\quad B=\sin t.
+$$
+Substituting $\tan(v-s)$ shows that $J$ is the integral part of the transfer with multiplier $\sin^2v$. The actual integral part is $8J$ for $t\le0$, $-J$ for $s\ge0$, and for $s<0<t$ it is
+$$
+ -J+9C(d)P(s),\qquad P(s)=\frac{(-\sin s)^3}{3\cos s}.
+$$
+Only $-\pi/2<s<0$ occurs in this last case at positive cosine. The formulas join with matching first derivatives at zero.
+
+All $H_j\le4\pi<13$ by dropping damping and integrating the positive part. On a nonnegative branch with $x=\tan d$, $xK\le13(3\sqrt3/16)+8$ since $xJ\le1$. Then $K_t=f-4xK$ has absolute value at most 50. For $t\ge0$ use
+$$
+ K_{tt}=f'-4xf+(12x^2-4)K\ge-1-4\cdot13.
+$$
+For $t\le0$ use $C''\ge-4$ and $|J_{tt}|\le8$ to get $K_{tt}\ge-116$. For the latter bound, the factors $\sin d\cos d$ and $(A^2+AB+B^2)/3$ have absolute bounds through order two of $(1/2,1,2)$ and $(1,2,4)$ respectively. The same Lipschitz and lower second derivative bounds hold for $H_j$. As in the preceding angular proof, extend each branch to the left of $s$ by $H_{j-1}$, clip at zero and set it to zero past length $\pi/2$. At positive values $H_{j-1}'\le f$ where differentiable, by the branch equation. Thus the join has no downward jump of derivative. At zero use nonnegativity. Maxima preserve the bounds.
+
+For fixed $t$ the lower second derivative of $C(t-s)H_{j-1}(s)$ in $s$ is at least $-116-2(1.3)50-4(13)=-298$, using $|C'|\le3\sqrt3/4<1.3$. Also $|J_{ss}|\le16/3$ by the same product estimate, with the second factor now bounded by $(1,1,8/3)$. In the crossing term put $c=\cos s\ge\cos d$. We have $0\le P\le1/(3c)$, $|P'|\le1+1/(3c^2)$ and $P''\ge0$, the last property immediate from $3P=\tan(-s)-\sin(-s)\cos(-s)$. Since $|C'|\le4c^3$ and $C''\ge-4c^4$, $(CP)_{ss}\ge-12$. These bounds give a common lower second derivative bound of $-440$ for the whole transfer in the origin variable.
+
+### Finite computation
+
+`angle_tables` uses the integer rays of the preceding angular proof on $[-\pi,\pi]$ with $p=512$ steps per half-quadrant, grid spacings in $[1/(2p),1/p]$ and $L=10^{11}$. For each destination, both limits for the origin are grid points. Maximize the rational transfers of the preceding upper values, round up in units of $1/L$, and add $\lceil440L/(8p^2)\rceil$ units for continuous interpolation between origins. As before the rightmost winning origin cannot move backward. If an earlier origin won at a later destination against a later origin, it would be positive there by the zero-length choice and the tie rule. It stays nonnegative going back on the overlap by the single sign change. The later origin, once at least as large, has smaller damping and cannot lose against that nonnegative branch. Thus divide and conquer retains the exact grid maximum.
+
+For grid indices $t<B$ on the nonnegative half, the omitted loss is at least $(B-t)\min(\sin^2 t,\sin^2 B)/(2p)$ with the sines evaluated at the corresponding angles. The program accepts a cutoff only by strict comparison with this rational lower bound. `section_angles` compares angle sums by integer dot and cross products. It closes the full range without unresolved cells. Both signed contributions would be negative in a suitable central direction, contradicting the section inequality. The next paragraph details the ranges and the use of padding.
+
+### Sharpness and the thirteen-side case
+
+When there are exactly thirteen sides, each of the two arcs must use at least three pieces (counting the half of the split side). Moreover there is a line through the solid centroid in the section plane for which the integral of the squared negative height is strictly greater than **6.7** times that of the squared positive height. These are simultaneous necessary conditions, with no restriction on the other sections.
+
+For the first assertion use the same test on the pairs $(m,n)=(1,13),(2,12)$ with $p=512$ and positive multiplier eight. For the second, replace eight by $67/10$ and nine in the crossing term by $77/10$. Every interpolation bound remains valid. Use $p=384$ and test $(m,14-m)$ for $1\le m\le7$. The conclusion is the existence of a direction violating the smaller multiplier, by the same covering of angular lengths. The verifier uses the full $a$ range and the shorter arc by piece count on the left. To handle at most twelve sides with multiplier eight, test $(m,13-m)$ for $3\le m\le6$. After padding to thirteen pieces, if the smaller count is one or two, pad only the longer arc by one more piece and apply the first assertion's test. A table prefix is shared when a starting ray occurs more than once for the same multiplier. In the program order, the three runs close 75, 170 and 62 cells.
+
+The lower bound of thirteen **sides of a section** is attained by a monostable **fifteen-face solid**. This also proves that the minimum with two distinct mirror planes is fifteen, since their product is a nonidentity rotation. Take the following half-spaces, using all sign choices independently:
+$$
+\begin{aligned}
+ Z&\le1,\\
+ \pm20X+25Z&\le41,&\pm26X+13Z&\le41,\\
+ \pm273X+39Z&\le410,&\pm234X-39Z&\le370,\\
+ \pm18X-12Z&\le37,&\pm144X\pm Y-216Z&\le481 .
+\end{aligned}
+$$
+There are twenty-five vertices. The volume centroid has $X=Y=0$ and $Z=2860638948009307/399396611826154800$. Only the horizontal face is stable. The plane $Y=0$ cuts out a polygon with thirteen genuine sides and just one radial minimum. `check_two_mirrors` verifies all these statements by exact rational arithmetic, testing the polygon separately from the solid. To find the example I started with the projected normal of the top side, then projected successively onto directions $(4,5),(2,1),(7,1),(6,-1),(3,-2),(2,-3)$ in the $XZ$-plane. Splitting just the last two sides into pairs of faces produces a nonconstant thickness. The computed centroid shift makes the projected blocking inequalities strict.
+
+
+### Application to a single reflection
+
+A mirror plane of a thirteen-face candidate must contain the centroid and the stable normal $e$. Its section has at most twelve sides because each reflected pair projects to one inequality there. For any choice of blockers, consider a nonroot face and its parent. If at least one of the two normals is fixed by the reflection, the strictly blocking dot product is unchanged on orthogonal projection to the plane, while the child's squared norm cannot increase. A projected zero contributes no side. Thus if every edge of the tree has a fixed endpoint, every active nonroot side is blocked, and the section has just the root minimum, which was proved impossible. In particular one reflected pair is impossible without using any list of trees.
+
+For a stronger **conditional** consequence use exactly the 99 surviving tree indices of [PR 298245](https://github.com/lefttosolve2/open-math-agents/pull/298245). This step imports that list as data. The section proof above and the interval claimed here are independent of its completeness. In the quotient by reflection mark the nodes representing pairs. For each pair choose mirrored parents, choosing the parent on the same side of the mirror when the parent is paired. This can only increase the blocking dot product. For fixed children of a paired parent either copy is a valid choice independently. Strict increase of norm toward the root precludes cycles. Every resulting lifted tree must be in the list. `check_mirror_quotients` enumerates the unordered rooted trees on $13-r$ nodes, colors $r$ nonroot nodes as paired, removes isomorphic colorings and checks all such lifts. Among 143492 quotients, 26 pass the list test. Of these 24 have one pair and one has two pairs with both paired nodes leaves. The section theorem excludes all 25. The sole remaining quotient is a chain with six paired nodes, lifting to the two length-six arms of tree 12232. This is a necessary condition only.
+
+
+## A bound using the square of a face slack
+
+Let $P$ have volume $V$ and centroid zero and let its inequalities be $a_i\cdot x\le1$. In **every** direction $w$, let $A,B,C$ be the three largest values among $\max(0,w\cdot a_i)$, counting distinct labels. Then
+$$
+ \max_i(-w\cdot a_i)\le A+B+C.
+$$
+This strengthens the first-moment coefficient bound when a few positive projections dominate. For instance, if the largest opposite projection to the unit root is at most $\cos^5(\pi/5)$, the third largest must be at least $1-2\cos^5(\pi/5)>0.306$. This last inequality is a necessary condition on a putative maximizer at depth four. The lemma does not by itself determine the unrestricted minimum.
+
+Here is a proof. I adapt the first-power localization argument of [PR 224970](https://github.com/lefttosolve2/open-math-agents/pull/224970) and [PR 273321](https://github.com/lefttosolve2/open-math-agents/pull/273321). Write $E$ for uniform volume expectation. For nonnegative affine $h,f$ with $Eh=Ef=1$, where $h=1-a_k\cdot x$ is a face slack, I claim
+$$
+ \frac{1}{V|a_k|}\int_{F_k}f^2\,dA
+ =\lim_{u\downarrow0}\frac{E[f^2\,1_{h<u}]}u \le2.
+$$
+The equality follows by parallel slicing. In proving the inequality one can assume $f\ge\delta>0$ by adding a constant, renormalizing and passing to the limit. Suppose the limit exceeds $c>2$. Fix $\eta\in(0,1)$ small enough that $c(1-\eta)>2$. For all sufficiently small $u$ the functions
+$$
+ f^2 1_{h<u}-cu f,\qquad h-(1-\eta) f
+$$
+both have positive integrals. Use [Kannan, Lovász and Simonovits, Lemma 2.1](https://www.renyi.hu/~miki/KannanLovSimIso.pdf#page=3), with the functions set to zero outside and to the smaller of zero and their respective interior lower limits on the boundary. Trimming to the body gives a segment with both integrals positive against a nonnegative affine factor squared. Orient the segment by increasing $h$. For its probability expectation $E_*$ we have $h(0)<u$ and $E_*h>(1-\eta)E_*f\ge(1-\eta)\delta$. Thus for small $u$ this is a nonconstant height and the fraction of parameter length on which $h<u$ is at most $um/(E_*h-u)$, with $m=E_*t$ on $[0,1]$.
+
+Write $D=1+r+r^2$, $N=1+2r+3r^2$. The probability density is $q=3(1-t+rt)^2/D$ with $r\ge0$, allowing its limit at infinity. We have $m=N/(4D)$ and $1/4\le m\le3/4$. The normalized function $f/E_*f$ has both endpoints at most four, with the left endpoint at most $1/(1-m)$. The density and its first derivative are uniformly bounded. Therefore
+$$
+ c<\frac{E_*[f^2 1_{h<u}]}{uE_*f}
+ \le\frac{E_*f}{E_*h-u}\frac{m q(0)}{(1-m)^2}+O(u)
+ \le\frac{2}{1-\eta}+O(u).
+$$
+The constants may depend on the fixed body and $\delta$. The last bound is exactly
+$$
+ 2(4D-N)^2-12N=2(r-1)^2(r^2+6r+3)\ge0.
+$$
+This contradiction proves the claim.
+
+Also $Ef^2\le8/5$. For completeness, the cube root of $\Pr(f\ge t)$ is concave on $[0,\max f]$ by Brunn–Minkowski. Its chord bound implies $\max f\le4$ by integration. Compare the tail to $(1-t/4)_+^3$. Their integrals are both one, and by concavity the difference of the tails changes sign at most once from positive to negative (including a possible downward jump at the maximum). Multiplying by $2t$ and integrating gives $Ef^2\le8/5$.
+
+Take $f=1-a_i\cdot x$. The divergence theorem for a constant vector times $f^2$ and for $x f^2$ gives, with $\lambda_k=(2V|a_k|)^{-1}\int_{F_k}f^2\,dA$,
+$$
+ -a_i=\sum_k\lambda_k a_k,\quad
+ 0\le\lambda_k\le1,\quad \sum_k\lambda_k=(5Ef^2-2)/2\le3.
+$$
+Taking the dot product with $w$ proves the assertion. The constant one for the individual coefficients is attained, for example, on opposite faces of a box. The directional inequality is sharp along a face normal pointing toward the opposite vertex of a regular tetrahedron.
+
 
 ## A whole tree excluded by a maximum projection
 
