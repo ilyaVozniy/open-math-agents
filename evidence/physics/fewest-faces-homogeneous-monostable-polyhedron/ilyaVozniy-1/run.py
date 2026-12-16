@@ -185,43 +185,47 @@ def fan_table(n):
   table = [[T[i]*K[j]-K[i]*T[j] for j in range(len(T))] for i in range(len(T))]
   return table, [u*S for u in T]
 
-def improve(H, E, n, base, stop):
-  ii = [i for i in range(2*n+1) if E[i] < H[i]]
-  if len(ii) <= 1:
-    return 0
-  start = max(0, ii[0]-1)
-  end = min(2*n, ii[-1]+1)
-  best = stop
-
-  cross, height = fan_table(n)
-
-  middle = (ii[0]+ii[-1])//2
-  for i in (middle, *range(middle-1,ii[0]-1,-1), *range(middle+1,ii[-1]+1)):
-    # Only constraints at potentially improved directions matter.
-    Y = H.copy()
-    for j in ii:
-      if i == j:
-        continue
-      if j > i:
-        b = (H[i]*cross[j][i+1]+H[i+1]*cross[i][j]+n-1)//n
+def improve(H,E,n,base,stop):
+  # Same two half-fans as the endpoint interpolation in the earlier verifier.
+  # Accumulate nonnegative contributions from distant cells first.
+  ii=[i for i in range(2*n+1) if E[i]<H[i]]
+  if len(ii)<=1:return 0
+  l,r=ii[0],ii[-1]
+  L,R=max(0,l-1),min(2*n,r+1)
+  mid=(l+r)//2
+  C,A=fan_table(n)
+  best=stop
+  for i in (mid,*range(mid-1,l-1,-1),*range(mid+1,r+1)):
+    loss=0
+    for sgn in ((1,-1)if 2*i<L+R else (-1,1)):
+      if sgn==1:
+        if R-i<2:continue
+        point,inc,h=R,-1,i+1
       else:
-        b = (-H[i]*cross[j][i-1]-H[i-1]*cross[i][j]+n-1)//n
-      if b < Y[j]:
-        Y[j] = E[j] if b < E[j] else b
-    t = 0
-    for j in range(start, end):
-      if H[j] == Y[j] and H[j+1] == Y[j+1]:
-        continue
-      val = value(height[j], height[j+1], Y[j], Y[j+1])-base[j]-1
-      if val > 0:
-        t += val
-        if t >= best:
-          break
-    if t < best:
-      if t == 0:
-        return 0
-      best = t
+        if i-L<2:continue
+        point,inc,h=L,1,i-1
+      c=C[i]
+      a=H[i]*sgn;b=H[h]*sgn
+      prev=None
+      diff=False
+      for j in range(point,i,inc):
+        cur=H[j]
+        if E[j]<cur:
+          t=(a*C[j][h]+b*c[j]+n-1)//n
+          if t<cur:cur=E[j]if t<E[j]else t
+        change=cur!=H[j]
+        if prev is not None and (diff or change):
+          z=value(A[j-inc],A[j],prev,cur)-base[j if inc<0 else j-1]-1
+          if z>0:
+            loss+=z
+            if loss>=best:break
+        diff=change;prev=cur
+      if loss>=best:break
+    if loss<best:
+      if loss==0:return 0
+      best=loss
   return best
+
 
 @lru_cache(maxsize=8192)
 def arm(t, d, q, n, m, e):
@@ -1622,7 +1626,7 @@ FOCUS = {
   5: 55,
 }
 
-def verify_paths12():
+def verify_paths12(covered):
   """Check the twelfth layer of rooted blocker trees."""
   from functools import cache
   from math import isqrt
@@ -1743,6 +1747,8 @@ def verify_paths12():
         high = m
     return line(k, low)
 
+  from functools import lru_cache
+  @lru_cache(maxsize=131072)
   def upper(k, t, u):
     if k == 1:
       return max(0, u)
@@ -1884,7 +1890,7 @@ def verify_paths12():
   def value(u, v, a, b):
     C = u*b
     D = v*a
-    return (C*C+C*D+D*D)*S**6//((a*b)**3)
+    return (C*C+C*D+D*D)*(1<<132)//((a*b)**3)
 
   @cache
   def shorten(g):
@@ -2145,7 +2151,7 @@ def verify_paths12():
       x = cen*a//f
       g = 10**10
       for index, (A, B, C, D, E) in enumerate(lengths(k, tuple(cuts))):
-        N = C+(D*x)//S+E*cen*cen//S**2
+        N = C+(D*x)//S+E*cen*cen//(1<<44)
         rho = isqrt(max(g*g//1000000, N*g))
         # Affine upper bound on the radius by AM-GM.
         d = D*g//(2*rho)
@@ -2182,7 +2188,7 @@ def verify_paths12():
   def apex(u, v, a, b, d):
     A = u*b
     B = v*a
-    return (A*A+A*B+B*B)*S**6*d//((a*b)**3)+1
+    return (A*A+A*B+B*B)*(1<<132)*d//((a*b)**3)+1
 
   def above(H, G, u, v):
     # Upper convex envelope of linear endpoint lower bounds.
@@ -2231,9 +2237,9 @@ def verify_paths12():
       A = C[j][2]*b
       B = C[j+1][2]*a
       den = (a*b)**3
-      v += (A*A+A*B+B*B)*S**6//den
-      ds[j] += (3*A*A+2*A*B+B*B)*S**7//(a*den)
-      ds[j+1] += (A*A+2*A*B+3*B*B)*S**7//(b*den)
+      v += (A*A+A*B+B*B)*(1<<132)//den
+      ds[j] += (3*A*A+2*A*B+B*B)*(1<<154)//(a*den)
+      ds[j+1] += (A*A+2*A*B+3*B*B)*(1<<154)//(b*den)
     if v > target:
       return v, v
     t = [n-abs(j-n) for j in range(L)]
@@ -2484,6 +2490,7 @@ def verify_paths12():
     t = [3,5,2,4,7][j-8]
     return grouped(B, groups, n, t, choices)
 
+  needed=set()
   def collect12():
     groups = defaultdict(dict)
     if len(trees(12)) != 4766:
@@ -2574,6 +2581,7 @@ def verify_paths12():
           continue
         if d < 4:
           raise ArithmeticError("short mark")
+        known=covered(p,path[-1])
         if mode == 2:
           nums = (50,62,74,87,98,100) if path[-1] in trunk else (59,70,100)
         elif mode == 1:
@@ -2594,6 +2602,7 @@ def verify_paths12():
         for k, v in enumerate(path,1):
           if 2 <= k < len(cuts) and (mode != 2 or earlier(cuts, d, k)):
             g = lab(p, v)
+            if not known:needed.add((mode,m,k,cuts))
             row = groups[mode, m, k, cuts]
             row[g] = max(d, row.get(g,0))
     print("Twelve labels, common, special and path checks", initial_count, arm_count, deep_count)
@@ -2715,7 +2724,9 @@ def verify_paths12():
   longpath=[4,8,9,10,11,12]
   # Retain exactly four extra crossing profiles for the long branch.
   required={(False,2,29),(True,2,50),(True,3,62),(False,4,65)}
-  for (mode, m, k, cuts), row in sorted(checked_groups.items()):
+  sizes=(374, 655, 301, 127, 629, 6786, 3293, 634, 201, 208, 231, 405, 1023, 1381, 2493, 628, 1403, 176, 619, 76, 169, 38, 49, 14, 208, 560, 4542, 2877, 1071, 360, 227, 177, 71, 2, 219, 848, 1265, 1031, 653, 305, 356, 1312, 591, 2057, 1446, 1077)
+  used=0
+  for ((mode, m, k, cuts), row), size in zip(sorted(checked_groups.items()),sizes,strict=True):
     kind=(bool(mode),k,(100*cuts[k]+S-1)//S)
     if m==9 and mode in (0,2) and kind in required:
       plan=(100,10,50,62) if mode else (100,10,29,40,65)
@@ -2724,7 +2735,16 @@ def verify_paths12():
       require_geom(len(g)==13 and g not in row)
       row[g]=6
       required.remove(kind)
-    check_row(mode, m, k, cuts, row)
+      needed.add((mode,m,k,cuts))
+    if (mode,m,k,cuts) in needed:
+      check_row(mode, m, k, cuts, row)
+      used+=1
+    else:
+      # Sizes serve solely to advance past unused proposals. Every retained
+      # traversal still checks its full box starting at the top.
+      for _ in range(size):next(data)
+  require_geom(used==len(needed))
+  print("Twelve-label groups replayed after sharing:",used,flush=True)
   require_geom(not required)
   if next(data, None) is not None:
     raise ArithmeticError("unused path instructions")
@@ -4190,6 +4210,473 @@ def section_vertices(a, normals, H, box=4):
 
 
 from math import gcd
+def cap_paths_proof():
+    from functools import lru_cache
+    import math
+    import numpy as np
+    Q0=1<<17
+    P0=1<<12
+    D0=1<<12
+    F0=1<<15
+    R0=1<<14
+
+    def need(ok):
+        if not ok:raise ArithmeticError("invalid spherical bound")
+    def upper_sqrt(t):
+        # A proposal only. The comparison validates every result using integers.
+        a=np.sqrt(t).astype(np.int64)+1
+        need(np.all((a>=0)&(a<=2*Q0)))
+        need(np.all(a*a>=t) and np.all((a-1)*(a-1)<=t))
+        return a
+    def ceildiv0(a,b):
+        return -((-a)//b)
+    @lru_cache(None)
+    def tables0():
+        # Table of upper bounds on cos(angle/k)^k and lower bounds on angle-cost inverses.
+        # Sample the half-angle tangent on [0,1] and multiply exact Gaussian integers.
+        Q=Q0;F=F0;R=R0
+        v=[[]for j in range(14)]
+        for p in range(R+1):
+            a,b,c=R*R-p*p,2*R*p,R*R+p*p
+            x,y,h,r=1,0,1,1
+            for j in range(1,14):
+                x,y=x*a-y*b,x*b+y*a;h*=c;r*=a
+                if y<=0 and p:
+                    v[j].append((0,-Q-1));break
+                v[j].append((ceildiv0(Q*r,h),ceildiv0(Q*x,h)))
+        C=np.empty((14,F+1),np.int64);G=np.empty((14,2*F+1),np.int64)
+        C[0]=Q;G[0]=Q
+        for d in range(1,14):
+            T=np.asarray(v[d],np.int64)
+            # Fill the missing rows for larger d after the first passage through pi.
+            if T[-1,0]>0:T=np.vstack((T,np.array([[0,-Q-1]])))
+            need(np.all(np.diff(T,axis=0)<=0))
+            c=np.minimum(len(T)-1,np.searchsorted(-T[:,0],-np.arange(F+1,dtype=np.int64)*(Q//F)))
+            C[d]=np.maximum(-Q,T[c,1]-1)
+            if d==1:G[d]=np.arange(-F,F+1)*(Q//F)
+            else:
+                # ceil(cos*Q)>target certifies cos >= target/Q. A tie need not.
+                c=np.maximum(0,np.searchsorted(-T[:,1],-np.arange(-F,F+1,dtype=np.int64)*(Q//F),side='left')-1)
+                need(c.min()>=0 and c.max()<len(T)-1)
+                G[d]=T[c,0]
+        return C,G
+    def point0(p):
+        u=np.minimum(p,2*P0-p)
+        return np.where(p>P0,-1,1)*(P0*P0-u*u),2*P0*u,P0*P0+u*u
+    @lru_cache(None)
+    def rays0(n):
+        need(6<=n<=128 and n%2==0)
+        # The float proposals only select integer directions. Their fan is checked below.
+        A=[(round(D0*math.cos(j*math.pi/n)),round(D0*math.sin(j*math.pi/n))) for j in range(n)]
+        B=A+[(-z,-x)for z,x in A]
+        need(all(0<=x<=D0 and abs(z)<=D0 for z,x in A) and A[0]==(D0,0))
+        need(all(z*d-x*c>0 for (z,x),(c,d)in zip(B,B[1:]+B[:1])))
+        D=np.array(B,np.int64)
+        z,x=D.T
+        h=upper_sqrt(z*z+x*x)
+        need(h.min()>=D0-1 and h.max()<=D0+2)
+        return D,z,x,h
+    def shape0(par,last):
+        path=[last]
+        while path[-1]:path.append(par[path[-1]])
+        path.reverse()
+        ext=[0]*len(path)
+        for i in range(len(par)):
+            j=i;d=0
+            while j not in path:j=par[j];d+=1
+            k=path.index(j)
+            ext[k]=max(ext[k],d)
+        return tuple(ext)
+    def labels0(par,last):
+        p=[last]
+        while p[-1]:p.append(par[p[-1]])
+        p.reverse()
+        tags=[]
+        for i in range(len(par)):
+            j=i;d=0
+            while j not in p:j=par[j];d+=1
+            if d:tags.append((p.index(j),d))
+        return tuple(sorted(tags))
+
+    def cover_caps0(row,k,ext,cut,n,bins,detail=0,tags=None,picks=None):
+        """row = [lower and upper angle index, radius interval, maximum interval].
+        Output supports in units 1/Q for the actual integer rays divided by D.
+        """
+        Q,F=Q0,F0
+        C,G=tables0()
+        D,z,x,h=rays0(n)
+        a,b,r,s,m,M=row.T
+        d=len(ext)-1
+        l,_,w=point0(a);u,_,v=point0(b)
+        def forward(k,z):return G[k,np.clip(F+ceildiv0(z,Q//F),0,2*F)]
+        def inv(k,r,s):return C[k,np.clip(r*F//s,0,F)]
+        s=np.minimum(s,forward(k,ceildiv0(l*Q,w)))
+        upper=forward(d-k+1,ceildiv0(-u*Q,v))
+        M=np.minimum(M,ceildiv0(s*upper,Q))
+        r=np.maximum(r,m*Q//np.maximum(1,upper))
+        ok=(r<=s)&(m<=M)
+        leftwidth=np.max(Q-r[ok],initial=0)
+        rightwidth=np.max(s[ok]-m[ok],initial=0)
+        if picks is not None:ok&=picks
+        live=np.flatnonzero(ok)
+        if not len(live):return live,None,None
+        a,b,r,s,m,M=[t[ok] for t in (a,b,r,s,m,M)]
+        B=len(a);L=2*n
+        # Rational centre of the angular interval and lower bound on dot product with it.
+        c,j,w=point0((a+b)//2)
+        need(np.all(j>0))
+        def dotw(y):
+            z0,x0,w0=point0(y)
+            # Form a safe cosine bound in two stages to keep products in signed int64.
+            return ((z0*c+x0*j)//w0-1)*Q//w
+        cr=np.maximum(-Q,np.minimum(dotw(a),dotw(b)))
+        sr=upper_sqrt(Q*Q-cr*cr)
+        def relax(u):
+            a=cr[:,None];b=sr[:,None]
+            return np.maximum(-Q,np.where(a+u<=0,-Q,(a*u-b*upper_sqrt(Q*Q-u*u))//Q))
+        uv=c[:,None]*z+j[:,None]*x
+        tv=np.abs(j[:,None]*z-c[:,None]*x)
+        ang=(h-1)*Q
+        vals=[];side=[]
+        vals.append(np.broadcast_to(z*(Q//D0),(B,L)))
+        if tags is None:
+            rowside=[[v] if v else []for v in ext]
+        else:
+            rowside=[[v for i,v in tags if i==u]for u in range(len(ext))]
+            need(all(max(q,default=0)==v for q,v in zip(rowside,ext)))
+        for delta in rowside[0]:
+            side.append(np.broadcast_to(ceildiv0(forward(delta+1,ceildiv0(z*Q,np.where(z>=0,h-1,h)))*h,D0),(B,L)))
+        def bound(u):
+            return u[...,None]*np.where(u[...,None]>=0,h-1,h)
+        for i in range(1,d+1):
+            if i<k:bl,bh=r,np.full_like(r,Q)
+            elif i==k:bl,bh=r,s
+            else:bl,bh=m,s
+            nb=1 if i==k else max(1,int((int(leftwidth if i<k else rightwidth)*bins+Q-1)//Q))
+            scale=np.arange(nb+1,dtype=np.int64)
+            e=bl[:,None]+(bh-bl)[:,None]*scale//nb
+            low=e[:,:nb];high=e[:,1:]
+            Z=np.maximum(cut[i],np.maximum(inv(i,low,Q),-ceildiv0(M[:,None]*Q,low)))
+            Y=-inv(d-i+1,m[:,None],high)
+            if i==k:t=cr[:,None]
+            elif i<k:t=relax(inv(k-i,r[:,None],high))
+            else:t=relax(inv(i-k,low,s[:,None]))
+            A=upper_sqrt(Q*Q-Z*Z);E=upper_sqrt(Q*Q-Y*Y);J=upper_sqrt(Q*Q-t*t)
+            good=(Z<=Y)
+            p0=c[:,None]*Q;s0=w[:,None]
+            good&=(p0>=Z*s0)|((c[:,None]*Z+j[:,None]*A)>=t*s0)
+            good&=(p0<=Y*s0)|((c[:,None]*Y+j[:,None]*E)>=t*s0)
+            if not np.any(good):return live[:0],None,None
+            # The maximum on a spherical cap is either at the aligned point or on its rim.
+            # Solve separately for the two axial bounds and for the intermediate normal.
+            flat=np.nonzero(good)
+            t1=flat[0];flatneed=good.any(axis=1);begin=np.cumsum(good.sum(1))-good.sum(1)
+            Z,Y,A,E,J,t,low,high=[col[flat][:,None] for col in (Z,Y,A,E,J,t,low,high)]
+            val=np.where(z*Q<bound(Z[:,0]),Z*z+A*abs(x),h*Q)
+            val=np.where(-z*Q<bound(-Y[:,0]),np.minimum(val,Y*z+E*abs(x)),val)
+            U=uv[t1];V=tv[t1];den=w[t1,None]
+            cap=ceildiv0(U*t+V*J,den)
+            val=np.where(U*Q<bound(t[:,0])*den,np.minimum(val,cap),val)
+            # Two simultaneous plane bounds in directions pointing away from the anchor.
+            jj=j[t1,None];cc=c[t1,None]
+            Fz=jj*z-cc*x
+            val=np.where(x<0,np.minimum(val,ceildiv0(np.maximum(Fz*Z,Fz*Y)+x*den*t,jj)),val)
+            def reduce(v0):
+                out=np.full((B,L),-3*Q,np.int64)
+                out[flatneed]=np.maximum.reduceat(v0,begin[flatneed],axis=0)
+                return out
+            v0=ceildiv0(val*np.where(val<0,low,high),Q*D0)
+            vals.append(reduce(v0))
+            if ext[i]:
+                # Reachable projection from each admissible parent radius bin.
+                cs=ceildiv0(val,np.where(val>=0,h-1,h))
+                for delta in rowside[i]:
+                    out=forward(delta+1,cs)
+                    side.append(reduce(ceildiv0(out*h*high,Q*D0)))
+        V=np.stack(vals,axis=1)
+        if tags is not None and side:
+            V=np.concatenate((V,np.stack(side,axis=1)),axis=1)
+        H=np.max(np.stack(vals+side,axis=1),axis=1)
+        # A common maximum M of the negative axial coordinate bounds each label
+        # simultaneously. Use all supporting rays to propagate the same bound.
+        H[:,n]=np.minimum(H[:,n],M)
+        if tags is not None:V[:,:,n]=np.minimum(V[:,:,n],M[:,None])
+        for cols in (np.arange(1,n),np.arange(2*n-1,n,-1)):
+            absx=np.abs(x[cols])
+            a=ceildiv0(H[:,cols]*D0+M[:,None]*z[cols],absx)
+            a=np.minimum.accumulate(a,axis=1)
+            H[:,cols]=np.minimum(H[:,cols],ceildiv0(a*absx-M[:,None]*z[cols],D0))
+            if tags is not None:
+                a=ceildiv0(V[:,:,cols]*D0+M[:,None,None]*z[cols],absx)
+                a=np.minimum.accumulate(a,axis=2)
+                V[:,:,cols]=np.minimum(V[:,:,cols],ceildiv0(a*absx-M[:,None,None]*z[cols],D0))
+        if not detail:H=np.minimum(H,3*np.roll(H,n,axis=1))
+        alive=np.min(np.max(V,axis=2),axis=1)>-2*Q
+        O=np.maximum.reduce(side) if side and tags is None else np.zeros_like(H)
+        return live[alive],(V[alive],O[alive]),H[alive]
+
+    @lru_cache(None)
+    def kernel0(n):
+        D,*_=rays0(n)
+        z,x=D.T
+        J=np.roll(x,-1)*z-np.roll(z,-1)*x
+        A=z[:,None]*x-x[:,None]*z
+        return J,A
+
+    def joint0(H,V,O,n,t,neg,pos,N):
+        # All quantities here are Python integers. The tilt was merely a proposal.
+        D,_,_,_=rays0(n)
+        rays=D.tolist();A=kernel0(n)[1][t].tolist();J=kernel0(n)[0].tolist()
+        a=np.concatenate((V,O[None,:]),axis=0)
+        own=np.argmax(a,axis=0)
+        runner=np.partition(a,-2,axis=0)[-2,:]
+        weights=[0]*(2*n)
+        for i in range(t,t+n):
+            x=i%(2*n);y=(i+1)%(2*n);u=(x+n)%(2*n);v=(y+n)%(2*n)
+            p=int(H[u]);q=int(H[v]);z=A[x]*q;w=A[y]*p
+            den=4*(p*q)**3
+            m=J[x]<<45
+            weights[u]+=m*(3*z*z+2*z*w+w*w)//(den*p)
+            weights[v]+=m*(z*z+2*z*w+3*w*w)//(den*q)
+        groups={}
+        for i in range(t+n,t+2*n):
+            u=i%(2*n);q=int(own[u])
+            if q<len(V) and runner[u]<H[u] and weights[u]>0:
+                groups.setdefault(q,[]).append(u)
+        loss=0
+        for j,cells in groups.items():
+            if len(cells)<=1:continue
+            force=sum((int(H[t])-int(runner[t]))*weights[t] for t in cells)
+            if force*10**5<neg:continue
+            U=np.minimum(V[j],H).tolist()
+            gain=0
+            for u,i in enumerate(cells):
+                z=x=b=0;r=i
+                for l in cells[u:]:
+                    a=weights[l];z+=a*rays[l][0];x+=a*rays[l][1];b+=a*int(runner[l])
+                    # Positive combinations of consecutive rays never move backwards.
+                    for _ in range(2*n):
+                        h=(r+1)%(2*n)
+                        alpha=z*rays[h][1]-x*rays[h][0]
+                        if alpha>=0:break
+                        r=h
+                    beta=x*rays[r][0]-z*rays[r][1]
+                    need(alpha>=0 and beta>=0)
+                    gain=max(gain,ceildiv0(alpha*U[r]+beta*U[h],J[r])-b)
+            loss+=max(0,force-gain)
+        return loss>=neg+N or neg*(neg+N)**4>8*pos*(neg+N-loss)**4
+
+    def reject0(H,facets,n,t):
+        if H is None or not len(H):return np.array([],bool)
+        V,O=facets
+        # Opposite support dominates one third of every forced value.
+        L=np.concatenate((-np.roll(V,n,axis=2),(-V)//3),axis=1)
+        L=np.maximum(L,0)
+        B=np.roll(L,-1,axis=2)
+        I=np.argmax(L*B,axis=1)[:,None,:]
+        U=np.take_along_axis(L,I,axis=1)[:,0,:]
+        W=np.take_along_axis(B,I,axis=1)[:,0,:]
+        raw=np.concatenate((-np.roll(V,n,axis=2),(-V)//3),axis=1)
+        next_raw=np.roll(raw,-1,axis=2)
+        pick=raw.argmax(axis=1)[:,None,:]
+        A1=np.max(raw,axis=1)
+        B1=np.take_along_axis(next_raw,pick,axis=1)[:,0,:]
+        A2=np.take_along_axis(raw,np.roll(pick,-1,axis=2),axis=1)[:,0,:]
+        B2=np.roll(A1,-1,axis=1)
+        v=A1-A2;u=B2-B1
+        cross=A1*B2-A2*B1
+        pair=(u>0)&(v>0)&(A1>0)&(B2>0)&(cross>0)
+        bad=np.any(H<=0,axis=1)
+        check=(~bad)&np.all((U*W>0)|pair,axis=1)
+        J,A=kernel0(n)
+        for k in np.flatnonzero(check):
+            neg=pos=0;a0=int(t[k])
+            for i in range(a0,a0+n):
+                b=i%(2*n);c=(i+1)%(2*n)
+                m=(b+n)%(2*n);q=(c+n)%(2*n)
+                f=int(A[a0,b]);g=int(A[a0,c]);factor=int(J[b])<<45
+                def eval0(a,e,f=f,g=g,det=factor):
+                    a=int(a);e=int(e)
+                    u=f*e;v=g*a
+                    return det*(u*u+u*v+v*v)//(a*e)**3
+                if pair[k,b]:
+                    s1=int(u[k,b]);s2=int(v[k,b]);y=int(cross[k,b])
+                    w=s1*f+s2*g
+                    val=2+eval0(A1[k,b],y,f,w,s2*factor)+eval0(y,B2[k,b],w,g,s1*factor)
+                else:val=1+eval0(U[k,b],W[k,b])
+                neg+=eval0(H[k,m],H[k,q]);pos+=val
+            if neg>8*pos or joint0(H[k],V[k],O[k],n,a0,neg,pos,n):bad[k]=True
+        return bad
+
+    def frame0(lo):
+        # Return an inclusive right end of the range where cosine >= lo.
+        l,u=0,2*P0
+        while l+1<u:
+            m=(l+u)//2
+            a,_,b=point0(np.int64(m))
+            if a*Q0>=b*lo:l=m
+            else:u=m
+        return int(l)
+
+
+    """Tree-profile matching, chain implications, and selection of proofs."""
+    def id_ext0(ext):
+        return ''.join('0123456789ABC'[q]for q in ext)
+    def id_label0(tags,d):
+        return str(d)+'_'+''.join('%X%X'%ij for ij in tags)
+    def parts0(name):
+        if '_' not in name:
+            ext=tuple(int(x,16)for x in name)
+            return len(ext)-1,ext,None
+        d,z=name.split('_');d=int(d)
+        need(4<=d<=12 and len(z)%2==0)
+        tags=tuple((int(a,16),int(b,16))for a,b in zip(z[::2],z[1::2]))
+        need(all(0<=i<=d and 1<=j<=12 for i,j in tags))
+        return d,tuple(max((v for a,v in tags if a==i),default=0)for i in range(d+1)),tags
+    @lru_cache(None)
+    def dominates0(a,b):
+        # A proof for type a applies to type b. For the unlabelled envelope
+        # a chain may be prolonged by copies of its last point.
+        d,U,T=parts0(a);h,V,P=parts0(b)
+        if d<h:return False
+        if T is None:
+            return all(not x or max(U[i]+i for i in range(t+1))>=t+x for t,x in enumerate(V))
+        if P is None or len(P)>len(T):return False
+        opts=[[k for k,(i,j)in enumerate(T)if i<=l and i+j>=l+r]for l,r in P]
+        opts.sort(key=len)
+        def fit(i,mask):
+            if i==len(opts):return True
+            return any(fit(i+1,mask|(1<<a))for a in opts[i]if not (mask>>a)&1)
+        return fit(0,0)
+    @lru_cache(None)
+    def rooted0(n):
+        z=[]
+        def f(t,l,s):
+            if not s:z.append(t);return
+            for j in range(l,s+1):
+                for q in rooted0(j):
+                    if t and j==l and q<t[-1]:continue
+                    f(t+(q,),j,s-j)
+        f((),1,n-1)
+        return tuple(sorted(z))
+    def marks0(index):
+        tree=rooted0(13)[index];p=[-1]
+        def f(q,i):
+            for v in q:
+                j=len(p);p.append(i);f(v,j)
+        f(tree,0)
+        near=[]
+        for i in range(1,13):
+            d=len(shape0(p,i))-1
+            if d>=4:near.append(id_label0(labels0(p,i),d))
+        return tuple(near)
+    def plans0(t):
+        plans=[
+            [(12,13,0)]*6+[(18,21,0)]*4+[(26,40,0)]*3,
+            [(12,13,0)]*6+[(18,21,0)]*4+[(28,40,0)]*3+[(42,77,0)]*4,
+            [(12,12,0)]*6+[(18,20,0)]*4+[(28,42,1)]*3+[(40,72,2)]*4+[(64,125,2)]*3,
+            [(12,13,0)]*4+[(16,22,0)]*4+[(24,36,0)]*4+[(32,52,0)]*2,
+            [(12,13,0)]*4+[(18,25,0)]*4+[(26,42,0)]*3+[(38,66,0)]*3+[(52,90,0)]*3,
+            [(12,13,0)]*4+[(18,25,0)]*4+[(26,42,1)]*3+[(38,66,2)]*3+[(52,90,3)]*3+[(70,136,3)]*3]
+        return plans[t]
+
+    def fast_row0(ext,cut,k,want,plan,tags,stream):
+        """Check all terminal rectangles; the tape only chooses splits and rational test lines."""
+        Q,F=Q0,F0
+        d=len(ext)-1
+        G=tables0()[1]
+        aa=frame0(want) if want<=Q else 0
+        bb=min(2*P0,frame0(cut[k])+1)
+        work=[(aa,bb,Q//3,Q,Q//3,int(G[d+1,0]))]
+        pos=0
+        for level,(n,bins,mode) in enumerate(plan):
+            left=[]
+            need(pos+len(work)<=len(stream))
+            size=max(1,min(250,300000//(n*2*bins)))
+            for q in range(0,len(work),size):
+                part=work[q:q+size]
+                idx=np.array(list(stream[pos+q:pos+q+len(part)]),np.int64)
+                if not np.any(idx):continue
+                live,V,H=cover_caps0(np.array(part,np.int64),k,ext,cut,n,bins,tags=tags,picks=(idx!=0))
+                if len(live):
+                    choices=idx[live]-1
+                    need(np.all((choices>=0)&(choices<2*n)))
+                    need(np.all(reject0(H,V,n,choices)))
+            for row in work:
+                t=stream[pos];pos+=1
+                if t:
+                    need(t==254 or 1<=t<=2*n)
+                    continue
+                a,b,r,s,m,h=row
+                def abscissa(j):
+                    g=min(j,2*P0-j)
+                    return (P0**2-g*g)*(1 if j<=P0 else -1),P0**2+g*g
+                z,g=abscissa(a)
+                s=min(s,int(G[k,F+min(F,ceildiv0(z*F,g))]))
+                z,g=abscissa(b)
+                f=int(G[d-k+1,F+min(F,ceildiv0(-z*F,g))])
+                need(f>0)
+                h=min(h,ceildiv0(s*f,Q))
+                r=max(r,m*Q//f)
+                need(h>=m and s>=r)
+                da=(b-a)*Q*3//(P0*2) if b-a>1 else 0
+                dr=(s-r)*3;dm=(h-m)*mode
+                if da>=max(dr,dm) and da>0:
+                    u=(a+b)//2
+                    left.extend([(a,u,r,s,m,h),(u,b,r,s,m,h)])
+                elif dr>=dm and s-r>=2:
+                    u=(s+r)//2
+                    left.extend([(a,b,r,u,m,h),(a,b,u,s,m,h)])
+                else:
+                    need(h-m>=2)
+                    u=(m+h)//2
+                    left.extend([(a,b,r,s,m,u),(a,b,r,s,u,h)])
+            work=left
+            if not work:break
+        need(not work and pos==len(stream))
+        return pos
+
+    def capsproof0(data,verbose=False):
+        import base64,zlib
+        saved={};total=0
+        want=data['trees']
+        need(len(rooted0(13))==12486 and len(set(want))==len(want))
+        G=tables0()[1]
+        need(all(3*int(G[i+1,0])<Q0 for i in range(4)))
+        for name,k,t,p,code in data['proof']:
+            Q=Q0
+            d,e,tags=parts0(name)
+            need(4<=d<=12 and max(e)<=12 and (tags is None or len(tags)+d==12))
+            need(2<=k<=d and -1000<t<=1001)
+            cut=[Q,Q//3]+[-Q]*(d-1)
+            for h,v in saved.items():
+                if dominates0(h,name):
+                    for j,w in v.items():
+                        if j<=d:cut[j]=max(cut[j],w*Q//1000)
+            need(cut[k]<t*Q//1000 and max(cut)<=Q)
+            tape=zlib.decompress(base64.b85decode(code))
+            total+=fast_row0(e,cut,k,t*Q//1000,plans0(p),tags,tape)
+            saved.setdefault(name,{})[k]=t
+        terminal={q for q,w in saved.items()if max(w.values())>1000}
+        count=0
+        for i in want:
+            need(0<=i<12486)
+            for q in marks0(i):
+                need(any(dominates0(f,q)for f in terminal))
+                count+=1
+        if verbose:print('Independent exclusions:',want,'terminal choices:',count,'boxes:',total)
+        def covered(p,t):
+            # Independently proved terminal profiles. Available at either tree size.
+            d=len(shape0(p,t))-1
+            if d<4:return False
+            v=id_label0(labels0(p,t),d)
+            return any(dominates0(f,v) for f in terminal)
+        return total,count,covered
+
+    data={"trees":[3123,3953,4205,4235,4236,5696,5818,10804,11172,11250,11403,12025,12396],"proof":[["26000",2,1001,0,"c-mcy%MAc92tpmAR~f+l=Q9;QH7N(=K@_3f%MZQjor#Nr%9Q4WoDh94=$WX^h(B{%`F9tmxjY*p?E"],["1300020",2,540,0,"c-mEp(G5T$2m@~jf7=0c|Mgz9LQLKTNP&ZoP_r2$7YR-wCE-e0<fmS%@ZoxHt<Sigc>Y)`9X1Hs3|I"],["1300020",3,1001,1,"c-obZ(GkNi2tzeQe$fVYcj*2z`Dz5XiJSJW?;{}+AObi8=a+LteS8=jq&%Z~XkVH~*o+xH4Q5e!spk(^u8&#m@RcmlWJu!l8N!nPB@-<U<CxcK5i^szAtIoYM00?apuIOX$jXn6tG;IX(tF_A<k9;Y&C2EKDz=PMQDGH{z30*otyk8~Zfq*_+wG42OkVS9JID"],["13000010",2,490,0,"c-n1@!3h8`2m>9$uNk23zn;`av3>NwC<jI)<WSkDzQ&SVs5^(ocsEh17z_Sj8ZIz^eau*Y+?_FOzEu!V"],["0006000",2,540,1,"c-lRT!4Uu<2m@0DUn${Ih4x<&bBU;{Fvx;H!E{DM?A)C(kg60ZMkWrGc||wQ`wi^>>NC{kuAoDZb_DEX-i9Y6Xy=&CnwR<kQ9l;6"],["0006000",3,1001,1,"c-l=(!4be93}T4%8PWyf{?p|O)`xh40a3sh-12x&ge0~R;UPg>C=xG4aw~Ux_iZ^=UR4^M<tb6VlCos#D*r#v+cwxeTHSzXNzFbBA4>cZPX"],["230002",2,1001,0,"c-k$C!3_W~2m&3#FSq}cO$!vG2<VJ)I!jM&w~gA-D}&mAJ`&I;hc(T;j7I)QD-K-99uBM"],["00710",2,1001,0,"c-muN0D*u1L>L%EfCLbW001RT1aS"],["2300001",2,540,0,"c-l>h(GdV32tpa6Ul}0xU(ZXjtaqr$0R%+t%TQtlq>$I-LHP|7bvt(O;OVl;JSkJ6pO_!+nqmR5vJNi"],["2300001",3,1001,1,"c-oau+YJLT2xEx*#T&p7-G8R4;Te)jm1;!?v9Y-j8QwI@=$}J)=0E{(mf=(2D`)4qjPUrEi8;E}FdOj$D3xOvy&svCf>UtErv3%OmUeL5k=x+gO^f3j4I)A$jh!bnu5#nx+oNW4UIWGj(zojBwRAnz3hz=&YSs6T9EhZm-ia4yue)BQufzwvA~|~"],["23000000",2,490,0,"c-l>i+YJC92m?EWzjOfIe?6iF6)rr|QUHg@`54_XJ7rBtCU`zQKI%{~`{x;^9FnY@&(0EeH8v~)5h("],["00100000010",2,235,1,"c-nP~$qm3T2n44Hf1w2E!s)*uD;%*UKQcnV?gA{5(X9sI4MC&@DhXTWM`-0jHA=U6g{vL=g~;$Y^20Lgg)g9Xe9otM0jC@j(E"],["00100000010",3,280,1,"c-p;^?U{oh41hC4|H1|WWe7p{pNHr2ftn(;z1F+eLK2dOm<T`=-fvL39V%4+%@~7<><z_OQFf<oBM!}43&u*IflfB){<oaZE!fjVTNSptEPO<H9pT*M6yRWT({YCOgCsmsNaBMY!owwW>y7I4d`}1vd<6}Ljo|lluC^wiFz>f)&+2x6@GdWj13U7HF;eYbmCgF#HSTxr4@&AvouhZs19;Ze_i%i<yK4IXN%?weJdvp9C02|)r3!w9++mU7I1Rrnct%pfUm}I1kaJR2%1P;j?3HC%l#5RekDzsA-Q_CGT*xe<y-aRQvbN0g{21NZDs++6*vk;CZrv*zp~5A;u?G~|a?`!0mbFt`d-wV|TfR}2Z*pHl?$FFXpT96!z1C?fH=p7UL@N_>"],["00100000010",4,400,2,"c-qZUOLD^?4AmjhB~E<+BLq1?Z0!4ADAOki+ceE0o#~=aBP4`=2#6F9dIOgW(Z?f%V7ox!r5DbJCJzg}je&+M(Pyi&*9hS^Io`rZS6v5yzTHGCg`aKx2aMxr(}5a+$q}b`04HXdrqe)?Oi=I19Er`!l!Pef*h8b3|Da{bJDQ<DEec;xyq(hBZ&XaX`R>;JU@t&V`Jd}Kl6Z&Z;rH%XS0|1(Eu+N3S@&)?&~e(Ri?y>}XPY_G>*<PeLC)l45WJC-XupzGLX#%*Nqxn$A3Ewicj}p?O@EhE+FKO?<pRIVIVqKt(O=e8zmXCtqgN76=zy(zAB<Y9fPcE!O17BRl>N?Rf02#Fa*@d#t^2me<0@kntnf10uhA~!cJq@iCLR77>r_wyj2lWRyC;k8QK7h&<UY^yQo#zy`(0VB^Wt_eRrjdIwXR_3bzN7D#(q(z73yZ@ZQIlbSX;K)b1K2R&KgmdRppE*uZN0yh<IfsoWalYE%gf{*_w9"],["00100000010",5,575,2,"c-oCmTN1+{2;>m`6{Y_PRquZ_r#y5*(oEYO5m}ap0Ez)ud@}G5ODVxOXd1P4BuIh#QFfY~5D_3}n`Q%#PK)^qWqP{sF(w)^EkhYL*PG*)rik%vtBU@<0__*_7dgeYDaAY$x-Fo&Tga-OJbvb!%jVc4wut?l+nG7&*%^MR3F;v;Uf5OTH!P*86)Udw;A*Q)!4pfaFN<8%%uLyPo4)tZ+_J81-Ao0Y`3-&sKo|"],["00100000010",6,705,2,"c-no7!3}^g3<Es`U&mPh*nhbQC!q2`;;On)d<9<0=a<b!6-n@0=G;v82!M?T-ot_s(QhcE{-aE#m!)#oek^@lo0E`bXSgS4hsj2*s#DT_Je<u1I9e7T"],["00100000010",7,1001,2,"c-l>i!3_W~2m%?xK9T*GB*pg8UW^<j0uRIfYt61();-xIkO3p?ASvGMdFIi<NqGZn5)b("],["13000100",2,490,0,"c-mcy+X(<L2m>>Ozh;2C|9Vm-MWlz1cp#8yG#_T$cu|YWy2U&senV0}(p8iOeG>C5BD%!|y2uVd"],["205000",2,1001,0,"c-kdO+YJCf3^9aX2I&6t$yJZkBLx)s8rB$cLk|LcKTC3%8*jsP%se@a2?G"],["0020000010",2,350,0,"c-muN_{RVOA`n6Z&XAP_i!;bE$jX7B9EAH1q#nu!$$|g_7{i1>=Ka$_2D(551P~GcA<+y&"],["0020000010",3,410,0,"c-no9Q4+);2t#uS`&sb2LhpY%rv~eG*QxtvA|fFIq{f-BqNapxZ?GA4%y{G~^79JlYf|R&CkeZ-3Pjd_&kw31^mFCei<|z*S(B$WD{1v8rBD-QM!CPtjcOtG-P0U$r%n<sz~RA(eyN;x$H4l2B+%*Z^Yr0%UH^<Kbp"],["0020000010",4,590,1,"c-o~>S(bz#46H-+FUtXBaqcj7-~T}Uh9pE0cr)5lO4v-L3Iqsm^cYw0c;GL1V_@gmcVLW#b@x*Ey@tx{eXm}7=e@VqIsZP`S(f?KkfgIpLp+8o&R{>{ch!?8PlK=4pFi!ESs);^fJSh`67B*(zY;nzOJS9ErtjyB7!V_6#V9>57I0vs0uDK^vwAnMR=R`)6uwNXL`>s?m7aB-=28~GUr}GkDl$jbr_j}}>byR~*#+^bV>$t8$B0@=bvxD$H6l*HrzvXxgDjR)zVaQC94ncZRXT-o<I6-~I*pSe&Qbplw4SFz;&5SlX{vKjPHKxzstvTXJdVHm7SDX$Q4T6AXU^Z3ux;htbgVdbWws4?J~`}YcVu4LzWaJf?2BuOquiv_toY6?^Q{r{1CcSSt^"],["0020000010",5,700,1,"c-p;^TN1+{2t`>$f5B`3?HcO-x8zjt5fW{hJ|@R8AqaTU00;^8j2^h9nb+o|1PGMha2lthm`k=0i5&dEJUbW7m~9v55E1^4mdurDu7bo*Z+p-{+lk6oSV_#{W+<OLDN_900{9a^=SzKKxwhXSUIzFT@pXcYEUW&AAk%OUp)Pd9tcNo{qfJv|U#f5;a?CNg^*%JKpZ^#C5Z5Q4P`%IOrsi=KakXN+ZoenQ1%fy"],["0020000010",6,1001,1,"c-nQ1!41GL2m?Jtzcv%l{ij1EB&|ZFTpqD4Fu)+Ne<i2ButPQ{KnAlKW#mdk1Uk&QU=Ye@GgIo`^@mh33&y2f5|7hdx5kFvShXbCY8j+;clZVz>46p=xRY0uxxZvDYX=@kEGGB"],["002104",2,1001,0,"c-louK@tE!1nLp4_5W8kE6i+>1Q2+22VB+Fre@>+kkmbfbMl4<CMOj>Z%Yj9"],["000001000000",2,140,0,"c-muN_{RVQA`ntU1VsIll><@o^70HIhCE149x4I?3}En27YP6WK<x=I"],["000001000000",3,205,1,"c-obb+YN;<2!<KL*CHK37^Ch#PIF4ZUW}Ta&j=WPF0}wku66?>Z!L7T5JGXm+{BIu*gx@>&h80!j1(hKBp2dc3oo?|>SNG)0#Srj@{)>JIk<5gX4QLa31Ajskm5_w0euJLV;_;M24o@+F^je5qH8<#Xr@lDkB=T^ixz#I{9(^}60yOu$hDwH!0mrbvVU&P^;cC=PO~edJ7@aHKlk_nQ(0d)"],["000001000000",4,340,1,"c-qB~Tdu+|3`A!U=>8Gt23kL|3)ug1BF1rPfm;L;NSvsa9oLRMK+y1#9S`u=_5r=L|0(6ryA>Y(g?A}9(he=_SXuV7_dSLoOetlvGq3x18~>6c;kfk1ah!;R6_Fm#cN5b#sh9zkNmX-KvzoY9c-+e*VMXIhSZMI*r|YAhmSw#jV8g_daF!s+m#Wt-tT)_D;dyGI)z4__lmZA$xpR!nwP5#xKZIEo6ZUoMb<-<KEp=8y7nxEkoiDUYWmv_EtlbJ%Pv;AlTw16"],["000001000000",5,500,1,"c-noA*%8Db2!<&luL9D52kF1G%mPM}b!YZ-IOO;h;Ni0K;((naW>QL)5C2O_h!i@A828yh_=j9XkX;|0d)v3}NY>xUZdpX$LenP1HgVBX49%rQ#JmY-Vk-iB&YbN9<NLE9SsrY~e5s|BTHEk5w%&Vlud3DWZTQxsW%X#OXI?SW)zv{CgT{G!_y9u>DoX"],["000001000000",6,630,1,"c-mErK@z|)2m*P8J&KzDztIV?hqSA3Kt|xwnh%CQW_V7=-AT&*q?}upOj=EbKB)jL7$QfRRW<5vLajHC4I$AFtN"],["000001000000",7,730,1,"c-muNK!AThh|EI<VhsO8L_~lpWFbHfOvuT}0||LKIRyoI1%-d|{{Ud)3yS"],["000001000000",8,1001,1,"c-l>g!3_W)3<4RV`n$USlEm^-LO2N0lVyL)6;!;|9?TDj?hcbv510#Ta|-M"],["0021003",2,540,0,"c-muN_{RVO5RySeL<CGiL}X<d<bW(7mIDG=Acm-7_y=MEkvsz!%RyAgBjj~3001sa3t<"],["0021003",3,1001,0,"c-mEsQ4WAG2tzr9e$x6sy#MVMThT>dHfT!6BFv0$Gkfc84XjecA9BhB9H*ymz<s7|pdG*}k!baB<el}FH6eV-0|CEVJLDoeM*S_oF-GZBoi1vk>H=rc6xs"],["00030002",2,490,0,"c-lpb!41GL2m^13esKm!_a6_{E~$D5b3zDc!X%f=ndlN!QFfao%6({s@ijv^%bm`Gm9M?;kNxWlIQjuk_76q"],["00030002",3,595,0,"c-m!)(G37G2tpac-wFe?`)_9s(|(xTGZG^JG=)h;coE|j$V@CVbAZH3+G?2ZXe3!kcGJq{#;%rrI3bVCbN2oKDozfv"],["00030002",4,1001,0,"c-obYQ4WAG2t#|3QohyuACCxRE;IU}k8O~$5`ZGGrbj)sMGUST_k1jg(c-KBHdV^wU{X%O+28}Lu=W+L8B7vc_r;RmIEu>$n*&rt?~*ZAijhq<*|hy;KTa3iB8v"],["00210002",2,490,0,"c-m!*!3_W)2m?EW-_`|i|Lurv@aGYZ!ULcY##k;pY6>7hXD3OZ`_T%M_l((deh2J)?fN(;s=5H(4d?"],["00210002",3,595,0,"c-n1DTMob=4B`;}_VI7s{ZD5`eJpMnu|f+0NOYX&rF<?Z5CQl&^2&1Dx`?RA@Trz(uL>VYSEMbfBSm6L@r%Ao^g(Kl!RNYaz72k8Ggg=<@pt!HYY?qnb%X2VX+?`kiEHN~_VsYv4NrO;Sp"],["00210002",4,1001,0,"c-m!+Q4WAG2tzr9zomZby#MWp6z8((%NAHEotX%m%hYc+69K^fa8KFcuBBKlC@B_uUTv6X2a&FCFlsYr%6%x^DU?E%NJjk*Hw@P&OVbgeUn_*pBRPwsxBb~^Eswa~dIPS@9WD"],["00106",2,1001,0,"c-muN0D*u1L>NRwfCPhxtSkT{4g;A"],["00007",2,1001,0,"c-muN0D*u1L>NRwfCPhxtSkT{4g;A"],["20300000",2,490,0,"c-muN_{RVO5RyRzLH&~j0tN;k2GbxQi^P%p2UQ~{CkGLLU=SrM2NY$1Nih7=($dmK2LSBS4L|"],["20300000",3,595,1,"c-ozfQ4YW$2t#`ae#=hay#M9M1eHu<_OTZeY%LXV3~vmwIS>(?QBSJcZudd1I<A-chOP^ljJi~84^E3KIJR^WwJFX-!|n{PPv#f!O0qY*wDJwgKkh-T?No1h0P&R~C;"],["2030001",2,540,0,"c-l>i!3_W~2m)^izpy~}U$1G=K1!m81Yr}+rfQHxf;$Q^ZRU6%lI`|EHxl^QUh4qdl?o^"],["2030001",3,1001,0,"c-m!*NeTck3<7;buloO2hQ=&V=v-V91We$S&u=)X+^UVBBxq9I*y1B<M56z}eqtJjZq;L6B1-4N!R`Wx*An^"],["001005",2,1001,0,"c-l>h!4Uv42m&d>FBD+<Z_f#8=H_?^D*&z9yJm__F%&_Hznw+%yrw92p@JMC$-#!*u*Z7p<^c!g&H0ok^8(HX63G"],["0010004",2,540,1,"c-m!*+YNwF2tzxBzc7Mqq5Ch?czIr<Cn+tV0U(^5IC8pCR0LSkyh&;L)Y#R*P*EH7v5ZrWA7^8>){f5d{%OVzfqU+l4x+;<?6w=eT${V}hcD*?4EiW="],["0010004",3,1001,1,"c-mb~+Y!Ss2xEx!)4&2r%>KLiDnTB!@|l-}Y!PBfPp#gbhSg^cLjJ(1Di=)TW=9fBek~OToFW4+rKvA(a8|nZ6^GpTLap`PVn-Sxr*q@IN?XQ#cUNO|67#-5AjTAl!g20LvNI7GqO^>q;*9QB8()QoBee"],["0002000010",2,350,0,"c-muN_{RVOA`n6Z&XAP_i!;bE$jX7B9EAH1q#nu!$$|g_7{i1>=Ka$_2D(551P~GcA<+y&"],["0002000010",3,410,0,"c-no9OAdfA2t?-)Y~{1JdjHEcLTOFa)R*uHGXN0OmI)mK-F??-W5(t@rjAy2g>xc|FRCoz0k{<r2`gS702>P#<7WC5OF}X;onLl}vzN?Kk2Pn|tdlExkNUTE0nzOqSO"],["0002000010",4,590,0,"c-n1@+YP`V3<Es`{Uk91l>MhewNq8<>ky|v;s9ph&F80~ZB_Ks{obVRFcFbh{UUmJ)c%3xL8mk+prZ|mWE8+Nnk3WWsGMs%vQm0#Ema#@yO{F;Ln{!("],["0002000010",5,700,2,"c-rk!$#DcB4D2BG3rqrv0g~DLGoTFOk~r45$`3!>Q&S+Jqjdlo5i?c|UU8>oJo$I=N$=L$crs&HI3YOakbd{T7>gf(tu5!XwnR*q7BlOTWG-W6BwvFXk1-pK)3BjoD<fTs#!v=`BFO+m+vLRh;?nGBhuN=r_1A;n&KZRu-F7=$vWH^$$pIu;RtfRk1Hx~DYUWz#w|w_8#(aADrJeo;Ap|Y^u(g90CKgRw&THgcA=GQfVAABU;Fw2H9lWLrOWEPFJ)GZbZX>!*&dPkQEy7~C(~eI|;yd;@zoC{3VY|*!<@X|^7dO9Wd#X(`$4%{inwr$Nu|b!rnX8^O%6&OywS6jbgEwta&m)^=dbingogW+H4;!I-T5o<L(^talk?J03)4pH8W;rG;#PR;epTQT)_Dgv"],["0002000010",6,1001,2,"c-rk$+i}Do3{(;MMXmtXu+3cm9ca#gz&s4tx#W_Y@p^1w^jeUB$U!I<ei+7IltHL~VIp35SwuaA7PC!PX6!7*h~W)7#pK4u7&-!b6E?e^{RDUH+W;X`%9pFeZXj#rOrT)uu*Q-8N33>DmQ-oN>mjy{O?LMjv&dxNp#C9er#y!drnzRjQLUif6(^BE{yX61w3vflLF*6wAZS&e__kT&|A<(BmGDoLFD_>4k0NXN480Oftz5ww-I!O)lcHfys&PW%Ue&H{)HPdt!|wzGG>p&`0v#%4ae}DYFN+zwxafSH_MVd-b+4T4=VrGMPsv{7>|E)hh5iV5Luj;TPu{scbegB_iuyiC_4%>AMcpgN?$<Ic@~hzJ5{rJDd?@5G!dUy?@L6nc+_>@Ecmm$(Y<2"],["00100003",2,490,2,"c-m!-(Gh?!2tzZ3zc2#0gLVInI6-JdeKbwe9$W!KkUO@=j6j4Cg$KlOsE|EYnHh}=?6>6N1V4;lv*Zgz^?t6b9$lh+h}PdlSD~F+dGkJ9(F@Bb$2b!AF?=~IO&M&Q7t=l`R{"],["00100003",3,595,2,"c-n<fTN1+{2;>m?mGlG!yhFVIiI^^EQk_Yg-GN|O9!eB&n&I09qZNfpNxvw=F|)%$Qwq~xF!ANj@9unG<v0Ic%zYLwMZAwq=wX593DYb|yg@)!yH^uABXi_|t`rpYKq>P$>(a7%sN`-FG+W@=f5PZc5r(<_L@bcBWJDBHP)vgur?u}4j{MNr_au3bQB#wtFam3Ij$0z9p%|}{vs*ik*1~@Pm^DF="],["00100003",4,1001,2,"c-m!5+Y!Ss2xEx;TF?bz=>D^DmB^*dweo>wJ!~el-LD&eeBNT+i?Dw@sRF9B{426X=-+fiEWqGQEHc6jR|k|vKb<jcd{_1SLEUJ1JotW1#o?|f$A!=c7UZ$_v5DNXGdY!2uN10E>kW$48=3"],["001000002",2,440,2,"c-m!7K@Pwm2<szug(rZ2Q1|~Ak%18BvNjY7NCXUlR9vayj6j44${BGKW%7lsIlznqW!SqxTKNa#&n5Xo6&@NZyQA<BIqtMpe-|ybT_LGkHP{p{vHXcq=v#ZQJjU&54x9D>*0(2T"],["001000002",3,535,2,"c-oCmSr&sJ44gywEA0s&;S6Z+e<5D804`5$XC&(cBA}=^VnUscl{!gbo@aEsb=-y!YCy0)o}t>HO4q|8tKaBvZt=<8P`gy|+V1`v^_SpXV~Q~*g?fvKs5$aZB1zctp*08j44#PxUA&U(!+zXF%AAQ$@aDj-llcO^tq?|!C~+f3M>aJw^$7m=y?;=dvRBOVU_LW-?{mair&(TN$ksdhKHD3t$COUUDT`oTR>7w%#Zs+kzOJRkUjG7<5>zh"],["001000002",4,660,2,"c-noAYYxO92!uIA|AKe{h4%heGt0wmY`fjh1cez#0h|GM9+M3=o1x(y0>YCzh@iljCUgI^U9R|BRCpjE8GefpC`5u7%<eU!UR!3awPx6i%(OU_0!%Spq<`?T^XnICYppjgMijASRa8{>P<t{>iHJl=RKvT7q4(3Hnx>Q8xh1INt6%w;dz_Es1NrDLc>"],["001000002",5,1001,2,"c-m!)%MHLV2tz$Yuf$A{X8++(ZE{GYzI*^<1Ez47Zg>CSCIo(DN*%(HvLlXPLSe5ZklB6>EXo@rdZpvNertoIA5(QFl?CT~&C*>T%On(U"],["00000100001",2,235,1,"c-noA*$u=X3`D1h{ly)usUmUz4Oy8nK}wcvo)3Hs0w5tiBh>-UShR+dCLqJy!>lU9LTOEgXL4NB+U!f*74CqddY`@W751H^PjK3zyuFvb`w;z8y|O*Ai;;OQn;ZE%0O*K}h`ea{*O1fLMFFJ)LsdA0"],["00000100001",3,280,2,"c-pm6Tax1-4Add=>)aq<J0}<;!1q6pYrDlGPC{y?re>vTS_nO`j0okh^&(wPrk!6da+xNYlT7j^$8>GpX&Ri%sY{8Uu2!q%e2g6V-%pS0pwjRjSGiXHogCjsxF&L|LYv}h$n7ldwLnQ|HJIuT=Ua_GmgARS`AK}Ag1>p(dd4a@e{)cLzrj_7?aChKj?q$qJX^_PE4h|_SYvU6{m*CTSNSjES0_zH+(2IkS-fQAu9k08uxTt%vGt+zi#<Opt5Bs>1E}*d19)7kL1gu_?HAfW<L_`M{EGKnFo-BU9-Ug&AK>H7yo`JK6Z;zHKko~casNlm`r^lae!vs!%&D*Q9aFedn};@6`mKUH*}h=8mz)J^RiGh6$hMU=CGJBYCwocs0pRh=jH>$e6_phj(>MgxprvxH5ufUi!>JH$6)Cxmb0$=C-ZbsJlfLvvXm0rA2X>8lM{a&YBJvq~-a|y^XxyQlpHDP}q)qb%Cv^)cQ_C)<O*f6H?*iilU)5O>nPcgka;X}#)|y+O7c=c0;8XLVzU|w(m)`vj34bHuzt*^*A$H~rq9m0v-+mT@-745LErv6bXfwm@5FhKl0`d4t>lOI_X=7ewNfelw_sFFh&UkzC!&jK+^chwD2O?zstN"],["00000100001",4,400,2,"c-qxeS$5kn48$S)D<>DQxakDus@(rPdL4kEET_s#+UI^0lL1I91Vz#zV%g|hxzOdpnG=NP6HTXi(^VGSCJj&YC(?_r*GJtnjgBuBZuHKBcj<P0+UM)ry?FE3@f*Fp>vWq%Znt>|oU;bI_cq_u|13RwR%_1U267VlFJ$}Mx)8z^wrw*O;+!MUZ}PCW*$7zJ(&PN}EUBMAVCMZEB-a7#ceCG5*fWgGO#qCpFQ*O|V*wKGp#4V14#piF@BSxZoTUMXKS}W&PC)@Wc*W_WdsO1#0l$#ItA_ozvV58?ss~8-x9?nWj6YZF$O`zzDA*nBA2Gp*?Abiy8zn1uYzc1*&&KoE@EGSUbL<6o13v|fm)ZDXL0WhX>-cr@`()i~$ze^8x6o;O2Z{AK`qJq0U{Fex+VF|XtYhAXIU)Z}@J{ekG0ubd9_Ygw7+dE9URtm|VD7wi3Uq`A<cLIdRZF4Mj~MjA`gh>lIuBoT7%vC=6~BvrNprA2V^F(v`tvM~a!l-ie{^Pq<(Ys5Nd9lQSvoC;j)S}|d~Oi1tYeG`e>tUlEG3s1YpXTJ)?#Xqj0pQnNttb}36gV+U@8<7*J4I77E1WZME&U?z%?~xqD+;z7Hs$vA_Z(~=elNC_`7YGqi3mwYoK{otl7g^ou#Fc%01?KPo;{Lac%cpTVzsg2`k1Yu4@8E-W~0Pxic1}<|oZR%s)~EWlU?X*lp`MY>zBEhfdEKA3ZB~)Nc13<XAdV6%9Lp{=FJZ6_tE@nNJ7z!aDP}_Y;FdPO5T;nn?011YSAgTBrjf?2)6Tadlg9b5uAL!n)R9%5^Ys"],["00000100001",5,575,2,"c-p;>O%}r-2!uIAw^e(A1kn2*jaLRtUh}ibrk_zWFrX3vqchhCy?nkw?sNyj6}47Mp$EY41$D3V6MR4Rc-Zs&B5&So>rxJVb8b{BwbEZPoY)%C$Cec=$?A%IIP8SZ2(ySVR#inZ46dg&H9P`T;ZyB>`Z(jF_z5u`xoS`MmGG00=FPk8kBIb0*BJiYvfU%RuCrz)&Ft4}&?aGDg_RYzjJ<Q{xpwjK1^abR-v"],["00000100001",6,705,2,"c-mcxK@Pw`2m*P8*8=|kkEV39N!uM|5+lINWIh!B6e^9GE0B+mLc=|zKw^gya!0m%sofqbAIaI|281vU?*"],["00000100001",7,1001,2,"c-l>gyAc2&3_>$Rv?F2vAvwueC<UKK#FIk$XQn;x*lx?e08}-MCY$5{lM;jjo+b=f"],["7_0102212223",4,1001,4,"c-n1^TMob=2n6>c(0_Ubx&N(9S!orLPJ;3n5g-%wBAU5map4c$6Ae8=`i{+HS2W04R0L{C6|-Q|>?SLNed<Z;+qz;kt$8TFtR0OtI-ZRHJe=V?UoblEps<|>c&sGA"],["7_0111121213",3,520,3,"c-rNXK@!6t2t_$WSGtG4kM}=Xr=r1Nw5jc)o4lDMpu$H8k@76>2a)p}A&hJ8Yz&dEiJh%pjFD*#W)>C^^F_hwQ1t=m9*~1Hl71sAGN~$8Z4)J_#ziRhO0*P|G&SG+bjdfU57pFXy?XI{cXjmrEMJ&9FL$-b%5lp!Ig(SK8`CLt8`YK-^$+AE?>b{Wo3{>_%+ON8BCw<XqQJA=n3Os@9e!$<yCt{yH(p@nc`y"],["7_0111121213",4,1001,3,"c-qZTK@!9u2;&`c2k-0upT=wjMO>@xaWm5@5@Ha501=6i{u4})<-~wfk)(9T5-msLqOOQI@}Wpjm>Krq1pwJm8AM<L?Bv|ytX$bB_p*%v)_MbRbQ8SgdI8zqm~h5iZ{HD@K4+@9v~}g~MjP-Zns{Y*^`=ki>dD!`@#r1m9EOS8=k<)e68PY18}od}oa4Yh|AA6UjDB-7){}SGUHt{_RbFc"],["7_0102111213",3,520,4,"c-p0pQ4+%-2t@Y~{gr><3bFS;Ri^^RP-7>V_BrAp$gY6#^7sH!mMDczcd3__mC{y_>*N^`;SLO876D>6RCMZzT(wmUYl^2CSq{gdhmAJFb@%lh?fPawS=deT=j<>f!4Q&NZ*s*Kw$rT)aQWM0S;M!V?%Tq4kLqD!`;GpxE@(RS51vLp2Dx4%KlL2E0mUa*%K"],["7_0102111213",4,1001,4,"c-n=JQ4+%-2t@ZHkZ++!2;ToxOck^>nb<x@QCJXw1$SRxaS|>#-95=MEXU#WAaZIIi8*!LGWg(`2O{EmXBX^|D+=f!qmV@vJ}A2C7176ftG%O<9jU31rH-~Qv^UVd&Gj3R&+gT9BU`2_rHo-9_u-pITLXG_%<TLR5K2Q=!!}ggQ?1rI?U!sJY{=dk$wH6"],["7_0111121361",3,520,4,"c-pm)T@HjG420(p`zr6Wdj!kg|59cP6}SAvsL6grp@nt^fXr6@FTh2PWf^nsYzSexw;Zc>Kb+L`L{N;R)PydXxI1Mrzc*%ZrWV8t0@JLLwX*iEy3gR#c6`k0QtK(==lv>iaC57gid`yhO`VAG40bnyz3qAz$-`q=o23P!GV61+L+x6xaHvWzCY`G>r_~VO%wb;3Dj}t`2dUB=(pbCbmu7r)Op*U!eRKc0O4<1WN$+_}"],["7_0111121361",4,1001,4,"c-n<fZ5D(e2;?H#@1P@y_dgYH`LLGKcE^_(&cGl*f{5fl-wWIzQzo#DSc6r{iY3M5H8{0yt~-^Wn);<yK}2{5W&o0=h{!%Vh=Ku80G;ePP=;;?iQg})4#~P}=*c@6HJQZQnVc7O-m2xkbB&*%@IbWh`}qjtQBusUo!tV=-2MUDvnT5saYCdz_uiL&jbe!V?uR8VgEN-Q#!vE_{OK0P7^gq>a3$F+>O?V@8vb3<9DM*`D`GP"],["7_0111121351",3,520,3,"c-rNXK@!6t2t_$WSGtG4kM}=Xr=r1Nw5jc)o4lDMpu$H8k@76>2a)p}A&hJ8Yz&dEiJh%pjFD*#W)>C^^F_hwQ1t=m9*~1Hl71sAGN~$8Z4)J_#ziRhO0*P|G&SG+bjdfU57pFXy?XI{cXjmrEMJ&9FL$-b%5lp!Ig(SK8`CLt8`YK-^$+AE?>b{Wo3{>_%+ON8BCw<XqQJA=n3Os@9e!$<yCt{yH(p@nc`y"],["7_0111121351",4,1001,3,"c-qZTK@!9u2;&`c2k-0upT=wjMO>@xaWm5@5@Ha501=6i{u4})<-~wfk)(9T5-msLqOOQI@}Wpjm>Krq1pwJm8AM<L?Bv|ytX$bB_p*%v)_MbRbQ8SgdI8zqm~h5iZ{HD@K4+@9v~}g~MjP-Zns{Y*^`=ki>dD!`@#r1m9EOS8=k<)e68PY18}od}oa4Yh|AA6UjDB-7){}SGUHt{_RbFc"],["7_5171727374",2,261,3,"c-n1>+YJCP2m+ad4j>D3|IJL5KE8TJA|Q}xtRz7@>xnA6HaVgIYNG=w?&;p;Mki5ETNQYp()^PPkSh|V"],["7_5171727374",3,500,4,"c-pN}S(dCI49z0?R~MkJp#m(T9QMBs&I<`c6tK#EeLa9&GA955p7$SsbQ?fp7+@U2PW<VG_2_XNMd}mA874ZW0RBsu{XEYt4PR5sLbCHT1$k|QOahUCUgY>1zQZqZrI@Q2rw~dc$tPh+3ZEkIH@yE!@)j?oF92V_=PSPmu-uVk1HhnR5NqNq^MKC-aL(by)>Yzkv!Zjh;JnLt5QB@BEZ71A5=@3Q!iS|;40WTV5x6RJqCQiNjDeV5sT5$v{2^j(#Ov9&vA?jF=gPVkkP}5rGr`4^N>Rm1W>t5&s=dDCZo~p&LF@>dw=xh?Mb#ZWm-+8m+No~#zq-(yc_roIWbv}fV@S_F_v%h9uVJfO^6G4vaXsr@q%M6CnWW-E^5lnN+_rt+=qp&ab<=pS0kYHieuowIwF%PZ<BEo5VfXC4*2xl=`xR}LaqP!&=>Hmbnupfj+xi8PlFm({yNORb)UozuIFj0L7yH(AuN$Ev_q9f=aXqsivppn}f3}%gh5"],["7_5171727374",4,1001,4,"c-n1@!41G53<I+WRQ(bs3_<rF3DpU$%A*HJ*jy0VnX`Q1$nX|r-F9K;cqdA&%da8NKlh|lAB|E|g{o#~3@u=hEx?w?%-p#}+`IRHj{=xcV1uv{3j_u@K@4($+2Wob373y?T{p$B8|4"],["8_51818283",2,232,3,"c-n1>!3_W)2m?C@3(x^{|ILiFV&cO~pgAb8AiN_2Ve{^jXsdfBG$|!h9P!`!q6RCfOC@iU9P`fxV#^T("],["8_51818283",3,200,4,"c-qC2ZIXi^42E-v{c8^(dxaLkJ1FS=ufc3W042q`wL7y<1j;MqgCYPCV*dq9=(-L%sOd<Q+O1l56R$(o`yPNB^>I{a&?HoQzm)=|6m5)_JY6ExQ<XC4DF9QnKO(f%7%FBEV^%Nk4+#K1ptXJ(YFpi&zr>jEc5N1{wL+q~LD?GY4O!6744FK6XtbEBKCDxpq(il89^+E-34CtoQNL5!fX|Q*#+c8pfDJG1#(1#DrXj*vXsk!``J`g>X;J#4%*nrOr`PZ*!~Qm=_FveO_v6!Sv}5)6J$)HX|M&&b?V4(4Vw!oZaA+-@bKE;8eW4|vQ-hiHx$TubW{NuJST)n{5w#Vy@orb5tKxbz8W5Rjl0Em{mrD1(-B!sY18p&iFYjF&U!v7&iGIRDjo8gu5ad)2JTGl^+59gTSOJy=gb16k%JtMXc;UM4H6-L8X^+@-a8Bi9+I32#`~z*|arg"],["8_51818283",4,600,5,"c-oy*S(f8A48$Sw+ns-}Cy2GWZ!p$wpTdjUvX9;`RRAf`OJ?2+Xc7ca1i>O@kwE_X39XM0d5{lL$Ir(nV^6_JJ|C34vt9+cKR-v%=il-(n?qzqk=X-Q1Mg%dvR?mTqo0{28#Anamdm+V#<{v*_FFJ+u?3n(F2=T8p|h=*YeR*yd}zU{C!1}iZLZyyxX``kE;1c`=4ze2VZ-WNEWCv(mbAI6+RNo?X_UE)^LKq|>(|=X@?Yexw6E4PcQYIpI?hKrSWy&jDA6X0;MuTa&gegz4QvK!jao5kN1+`j+9XLuk|cpnC88l2TAU;)JXw;)X$HyjECW__Q$m2?B#NieJc*7O5R&7UZ}aUo$85XZqQ5&iqT3YsG|RVK%+5Msr8xxW!@d!Ai6l<_Dmx7d&QNBCs5T(SyqmF!JM(n<P{K8_#IC4EjQ1-+sLq#>JmpHCv{I$%aQd$amAKW3g!!PeY5O$D<o%vyW!?3#%Ew5EP!=|#9F4ZeL{TJvk~f&d^Pz8quY@zv8~@VImz63q9Vr1$aMfD?r&Gl*xdUpsHXm;!d$7oC?%tTbx2=51R~)eM|Ad*owvtU%>s)tY4EsbRMPkp(sQIC!I1%2aKUYi|aA5G07v-+l6-6nsgZ$d<gtG!8eHe>r6!}F_l#T#%u8T06>fO1yUl-0S&m)dWp6sG5!xe?uwYRIfuA8Q5+pg^}Z(y`#<!9*9b|PKZv>jv*Ark6PNhOAYAl4$=elJp1Ma9ewV$zyVT+Bf=kLttz@XptDhkb{3z?^<9s3~<s7U`I<wd^dwihvvIm`#w4SjD%tdrN#5;@x?uJ8ECY;V@|;4hO?4NuC8~;qnSd={2~ks0Etrz)@q;z^tUPJaw%#@~sG;NKqDV-fAI5Xq0F>o9a4U>8|^?@;l5g7b{=Z1XUEz-fE0?!J5F^wRS;DEuR-Wjyd<LnpQ8+P>hP+88mF!6WNT}cs;c2CDH{_!7SgYeRXV=kbC+neI-qc+bH?<m0DUY7UR<lPRd&=^!AidJBisKoY|l6r7WtVeB~1NTVtpC<sJ)7r6e1sdclyJkW2oD>>gf#-gfa)j97j4RW~)iNUM$Sjtuj~@io#THNT_!aree{w<_36SEJ$l*P?$B6pp+j>GbR4O-;$#HawAjas2i=`&Q1EzW@F{Lt)ZiF8%lQ3Ws);VYm%9jKd9bIvr2vGk%xTnOMyFGvsnPL8vcoVehp1m>RZ?Dw>#aBp(>Ct%d<11cxhkyF+g9-EVj7d`5-GlS?Px-#kSxJ@i%FqM^6cnu!^1x)xhN-|ojF>OZnlra0>f`u=E@pIM!q#i~TUt1I<Nghjy7*`EiS4ku*}iBN-R1wB^|z9L_bRl`ayKD#nIpgs*i-|y7wzUjdU9~={kxv9mRWKY>*BJObg7qJCPI{"],["8_51818283",5,1001,5,"c-mcx!41GL2*hp?4)`V^-G4b$NZU^>1V%E@B%UMqILh}C$k~6)N#?03rQNrsWYq+zP*~%H8hox5vBwy5mej<)Zb|bG2>"],["5_51515253545556",2,1001,3,"c-l>hfeipL2m+ad9{~3ski1fxltj@3VC1up!KA@HxZl$m%1u5d_D!u31e7X{{E{nL7TO&tblQ{k)DQhz6o&"],["6_515253545556",2,278,3,"c-k$B2?+o|48x+M237;--`Ti*VU#uul4ep8npLUw?T$pz&{x~eSneT=$1hdj4IicD4A%"],["6_515253545556",3,1001,4,"c-n<g+mQqz2qcL6bpw#Q6h<bA)%*jomWL?1Q*~V<3N{Tm00BR}2d_h7o7@?DN(l~VjK7yNosrb-8&{%fd9R!^WXyrWzSz8CcqqUx-(rqQh&as77A~3=>*oCmPi~x)`6ykmCOWMnO0Smpn7t|ItkbDQ@6H<4{V~6PPwSKL`a{K@a$N<=JlW0*{=?mgag~eHF3wpf2LRX*e?TLbmJCrhj{9~jsvdC5a(Izh3PhYVXBHKe!Qgoo8_G7v8411Jz_sGYQfFW>H_xv}7c?g(ZG${4@1a^&KlEV!kaQ(5-jE7qY5OHa&#zXz?ZCG)ttnL4nbJe8Z$W+6s_O|yyw%p4?qbwy8fo*S7xQMuM$R`rd#;^8"],["9_519192",2,440,5,"c-l=(0TP2S2+K$OfcOU6>L0YacR2U@-U5`(P#`3<1sW7u2R#~nhEuk|)jqo0#y?~XM?{>A41xSuw|nhf?1DH8Wt#dQZJy^8ktnfd>(t{z^{g}LCKTvS312yLdCWxSCLhy^jHTG~)-w^eS1vNjvZfTuwmYg}+jIse)bk`qJt#C(SiYLC+T{b-;R#ia>v|Jb4EO!HzfqVzVg"],["9_519192",3,520,5,"c-n<giIKw~4BSSN0)m|qVm@CDF=Vd)Dm=H6z_Ihp2@6TP=)nLYD-LoxV?7<A^^DU=Fx#JaW65jgOWK>P7k8mJy3OF?9PKc;FBu=Oaa^5a9xgD|<(kza4*$u(<+e5KV%pJ-!^kS`d02c2H%vX}K9)Z8cRL-r9fi4GUoLjF6XSLAx-e0Mp&v9R3h={ix^-sD@7Tt{xSM7{qnH~vb!>XSfigaD%en&zDW)`gA7j@LQc^CGqc2!YiU!t<qFy}&tzZgc+dT2p+kBd7!Y*U0wLj_6W}OB1*nGM{@1i>kM8Rj-ee^Nql=Y_kOFr<U(&{dL;P_T~=9$h1<RoU2B)xrLUBRS7&KA#kpV>yr-)x&7^X$EKVrQlW1nm1Cvn=j^@@IZ_I@TA%7vgKRciTO7O3Sj8MK%?&64h#6DYc4k{LZgm@KPW3(Xj_*S?+i0(s?npmhzg*DPTj?CU=p=76nzv2Mos@C_w!!Yh6nd>nYlOy8*jd=QhP3fS|ZC"],["9_519192",4,600,5,"c-n=IT@J$_41;}<qV=`p=L(~+``;*<LwVS$N&759Y#;(i0^bzGc8j*cwPkwMJA0Hslv38+zwD1VDv_gdhah`_T85Pu<mWT@tY*s)queVvL#xb5*)Qpb%b9A5DObJ|r81+-)F7fNGIIr!3(23Y4ys1njQjjSJ5!{ey^lV|tI;;PXUmf}Velo("],["9_519192",5,680,5,"c-mdd%MHLV2m??rVm{|4*?&5#z@cjUxEKq7CVUx00(@1R&OrWdGbFjJ)T6;CJR%(tk=I(grtNZO?|9k`k5>=h"],["9_519192",6,1001,5,"c-l3J$q@h`3<7BcLjOfFCK~s_H2_2KjQHHR)r8cI)NWFh?XhH(3e$%JLB<Nw"]]}
+    return capsproof0(data,True)
+
+
 if __name__ == "__main__":
   check_reshetov()
   print("Height and diameter", diameter_nine(), flush=True)
@@ -4201,7 +4688,8 @@ if __name__ == "__main__":
   print("Depth eight checks passed.",flush=True)
   checkdual()
   print("Arm checks passed.",flush=True)
-  verify_paths12()
+  _,_,covered=cap_paths_proof()
+  verify_paths12(covered)
   print("All 4766 rooted trees on twelve labels excluded.",flush=True)
 
 
@@ -6614,7 +7102,7 @@ def radial_proof():
         data=[(u,v,u*u+v*v,2*u*v,3*(v*v-u*u),u*u,v*v*(3*u*u+v*v)) for u,v in rays]
         # The first interval has the north pole as its left endpoint.
         V=[ceil(K*(u*v)**2,s*s) if i<=M else 0 for i,(u,v,s,*_) in enumerate(data)]
-        err=ceil(54*K,8*m*m)
+        err=ceil(12*K,8*m*m)
         tested=0
         for stage in range(d):
             B=[0]*(n+1)
@@ -6648,8 +7136,8 @@ def radial_proof():
         return dict(order=k,d=d,mesh=m,units=L,cap=K,round=err,gap=best[0],grid=best[1],comparisons=tested)
     def checks():
         cert=[]
-        for k,d,m,cap in ((3,15,240,0),(4,32,580,0),(5,54,1450,0),(6,81,4800,0),
-                          (0,12,1750,188000000000),(0,6,1750,339400000000)):
+        for k,d,m,cap in ((3,15,120,0),(4,32,290,0),(5,54,725,0),(6,81,2400,0),
+                          (0,12,875,188000000000),(0,6,875,339400000000)):
             v=prove(k,d,m,target=cap)
             if v['gap']<=0:raise ValueError('inconclusive grid')
             cert.append(v)
@@ -6953,7 +7441,7 @@ def check_half_turn_witness():
 """All continuous separating angles for a polygonal central section.
 Integer arithmetic. angle_tables(p) returns the attainable upper bounds at a grid ray."""
 from functools import lru_cache
-def angle_tables(p,constant=440,L=10**11,ratio=80):
+def angle_tables(p,constant=115,L=10**11,ratio=80):
     if not (1<=ratio<=80 and L%10==0):raise ArithmeticError()
     K=L*ratio//10
     N=4*p; D=N//2
@@ -6962,7 +7450,27 @@ def angle_tables(p,constant=440,L=10**11,ratio=80):
     rays=[(-u,v)for u,v in half[:0:-1]]+half
     data=[(u,v,u*u+v*v)for u,v in rays]
     extra=(constant*L+8*p*p-1)//(8*p*p)
+    from bisect import bisect_right
+    prefix=[0]
+    for (u,v,S),(w,x,T) in zip(data[N:-1],data[N+1:]):
+        prefix.append(prefix[-1]+L*(v*w-u*x)*(u*u+u*w+w*w)//(3*max(S,T)**2))
     cache={}
+    coeff=[None]*(2*N+1)
+    def row(j):
+        if coeff[j] is not None:return coeff[j]
+        w,x,T=data[j]; mult=K if j<=N else -L
+        out=[]
+        for i in range(max(0,j-D),j+1):
+            u,v,S=data[i]
+            e=u*w+v*x;g=v*w-u*x
+            z=e*u;y=w*S;E=e**4
+            a=3*S*E; h=mult*e*g*(z*z+z*y+y*y);b=S**3
+            if i<N<j and e:
+                if v<=0:raise ArithmeticError()
+                a*=v;h=h*v-(K+L)*E*u**3;b*=v
+            out.append((a,h,b))
+        coeff[j]=out
+        return out
     def f(a,steps):
         start=N-a
         # Extend cached prefixes only if a larger piece budget is requested.
@@ -6977,17 +7485,12 @@ def angle_tables(p,constant=440,L=10**11,ratio=80):
                 lo,hi,beg,end=stack.pop()
                 if lo>hi:continue
                 j=(lo+hi)//2
-                w,x,T=data[j]; mult=K if j<=N else -L
+                T=data[j][2]
                 imax=-1;P=-1;Q=1
-                r=max(beg,j-D);t=min(end,j)
-                for i in range(r,t+1):
-                    u,v,S=data[i]
-                    e=u*w+v*x;g=v*w-u*x
-                    z=e*u;y=w*S;E=e**4
-                    h=3*S*E*V[i]+mult*e*g*(z*z+z*y+y*y)
-                    b=S**3
-                    if i<N<j and e:
-                        h=h*v-(K+L)*E*u**3;b*=v
+                offset=max(0,j-D);r=max(beg,offset);t=min(end,j)
+                block=row(j)
+                for i,(A,H,b) in enumerate(block[r-offset:t-offset+1],r):
+                    h=A*V[i]+H
                     if h*Q>=P*b:imax=i;P=h;Q=b
                 if P<0 or imax<0:raise ArithmeticError()
                 q=3*Q*T*T
@@ -6995,21 +7498,9 @@ def angle_tables(p,constant=440,L=10**11,ratio=80):
                 stack.append((lo,j-1,beg,imax))
                 stack.append((j+1,hi,imax,end))
             V=B
-            # Any endpoint at or beyond b pays the undamped loss [t,b].
-            # The angle of one grid step is at least 1/(2p).
-            b=N
-            for t in range(N-1):
-                u,_,S=data[N+t]
-                z=V[N+t]*2*p
-                if not u or (b-t)*L*u*u<=z*S:continue
-                q=t+z*S//(L*u*u)+1
-                if q>=b:continue
-                while q<b:
-                    w,_,T=data[N+q]
-                    if (q-t)*L*w*w>z*T:b=q;break
-                    if q>=3*p:break
-                    q+=1
-                if b<N and t>=b-1:break
+            # Any endpoint at or beyond b pays at least the undamped loss [t,b].
+            cost=min(v+w for v,w in zip(V[N:],prefix))
+            b=min(N,bisect_right(prefix,cost))
             res.append(b)
         cache[a]=(V,res)
         return res
@@ -7024,26 +7515,18 @@ def angle_tables(p,constant=440,L=10**11,ratio=80):
 
 def section_angles():
     report=[]
-    for p,ratio,goals in [(512,80,[(13,3,6),(14,1,2)]),(384,67,[(14,1,7)])]:
+    for p,ratio,goals in [(216, 80, [(13, 3, 6, (0, 54, 108, 162, 189, 216, 243, 270, 283, 297, 310, 324, 330, 337, 344, 351, 357, 364, 367, 371, 374, 378, 381, 384, 387, 391, 394, 398, 401, 403, 405, 408, 411, 414, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 433, 435, 436, 438, 439, 441, 443, 445, 448, 452, 455, 459, 465, 472, 479, 486, 492, 499, 513, 526, 540, 567, 594, 648, 756, 864)), (14, 1, 2, (0, 27, 54, 81, 94, 108, 121, 135, 148, 155, 162, 168, 175, 178, 182, 185, 189, 192, 195, 198, 200, 202, 205, 207, 209, 210, 212, 214, 216, 219, 220, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 354, 355, 357, 358, 360, 362, 364, 367, 369, 371, 374, 378, 381, 387, 391, 398, 405, 411, 418, 432, 445, 459, 486, 540, 648, 864))]), (120, 67, [(14, 1, 7, (0, 30, 60, 90, 120, 135, 150, 165, 172, 180, 187, 191, 195, 198, 202, 206, 208, 210, 213, 215, 217, 219, 221, 223, 224, 225, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 240, 241, 243, 244, 245, 246, 247, 248, 249, 251, 253, 255, 258, 260, 262, 266, 270, 273, 277, 281, 285, 292, 300, 315, 330, 360, 420, 480))])]:
         f,valid,N,cache=angle_tables(p,ratio=ratio)
-        for total,first,last in goals:
-            # One can interchange the arcs; use only the shorter side on the left.
-            # Short cases with fewer than fourteen pieces are covered by padding.
-            cells=[(0,N)]
-            done=0
-            while cells:
-                a,b=cells.pop()
+        for total,first,last,cells in goals:
+            if cells[0]!=0 or cells[-1]!=N:raise ArithmeticError()
+            for a,b in zip(cells,cells[1:]):
                 x=f(b,last);y=f(N-a,total-first)
-                if all(valid(x[j],y[total-j],a,b)for j in range(first,last+1)):
-                    done+=1
-                else:
-                    if b-a<=1:raise ArithmeticError((p,ratio,a,b,total,first,last))
-                    c=(a+b)//2
-                    cells.extend(((a,c),(c,b)))
-            report.append((total,first,last,ratio,done))
+                if not 0<=a<b<=N or not all(x[j]<N and y[total-j]<N and valid(x[j],y[total-j],a,b)for j in range(first,last+1)):
+                    raise ArithmeticError((p,ratio,a,b,total,first,last))
+            report.append((total,first,last,ratio,len(cells)-1))
         cache.clear()
+        del f
     return report
-
 
 def check_two_mirrors():
     # The last row is used with both signs of Y. Each nonroot X sign occurs.
@@ -7147,6 +7630,7 @@ def section_proof():
     q=check_mirror_quotients()
     print("Conditional on the 99-tree list from PR 298245, reflection quotients:",q[1],"->",len(q[2]))
     check_two_mirrors()
+
 
 
 if __name__=='__main__':

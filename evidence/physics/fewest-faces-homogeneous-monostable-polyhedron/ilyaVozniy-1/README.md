@@ -6,7 +6,7 @@ The interval claimed for the [unrestricted minimum](https://lefttosolve.com/phys
 * **A single mirror at 13 faces.** Conditional on the list of 99 trees in [PR 298245](https://github.com/lefttosolve2/open-math-agents/pull/298245), the only reflection quotient left has six pairs in a chain. All other cases are excluded. A new general support bound uses the squares of the face slacks.
 * **The minimum with a nonidentity rotation is 15.** A new integer subdivision proof excludes every half-turn example with at most six nonaxial face pairs. A small rational example attains fifteen. For rotation orders 3, 4, 5 and 6 I obtain lower bounds 49, 133, 276 and 493 by an angular dynamic program. The symmetry arguments do not depend on the earlier tree list.
 * **A restriction on any thirteen-face solution.** Its upper horizontal sections must have an area integral, weighted by height, exceeding 1.880 times the corresponding integral for the largest disks centered on the axis through the centroid normal to the stable face.
-* A new test rules out rooted blocker tree **8951** on thirteen labels. Together with [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) this reduces the number of remaining trees from 99 to **at most 98** of 12,486. The exclusion of this tree is checked here without relying on the earlier survivor list.
+* Fourteen rooted blocker trees on thirteen labels are excluded independently of the earlier list. One is tree **8951**. The other thirteen use coupled spherical constraints with a common endpoint and joint estimates across a fan of directions. With [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) this leaves **at most 85** of 12,486 trees. The unrestricted minimum remains either 13 or 14.
 * An explicit homogeneous convex solid with 13 faces has exactly two stable faces. Truncating one vertex, removing less than **4.905 parts per million** of its volume, makes it monostable with 14 faces. The change in stability is certified along the entire cut, with a unique transition.
 * A search in the space of thirteen planes found limiting shapes for the seven positions of the root on a path, up to reversal. I certify **one strict local maximum** of the minimum blocking ratio in each of these seven charts, allowing asymmetric perturbations. All seven maxima are below one. They occur at a singular transverse scale. This leaves other local maxima and other shapes open.
 * An independent exact certificate excludes **all invertible affine images**, all possible roots and all blocking assignments throughout eight explicit neighborhoods of normalized polar data. These include the seven limiting references and the 13-face solid before the cut.
@@ -78,26 +78,15 @@ Since $a=t$ is allowed the functions increase with $j$. For at most $d$ distinct
 
 Here are details of the interpolation allowance. A lower second derivative bound $-b$ is understood in the semiconvex sense, meaning that adding $bt^2/2$ makes the function convex. This is preserved by maxima. Piecewise smooth functions may have upward jumps in the first derivative. On an interval of length $h$ the function is at most its endpoint chord plus $bh^2/8$.
 
-All $H_j$ are at most $\kappa$, by the recursion or by bounding the undamped positive integral up to $t$ by $\kappa\sin^2t$ in the north and $\kappa$ in the south. They are $5\kappa$-Lipschitz and have second derivative bounded below by $-14\kappa$. To check the last two statements, follow any branch $K\ge0$ used in the recursion and put $x=\tan(t-a)$. We have
+Here we use the two-step lower-support calculation in the central section proof below, with the axial integrand. Divide $f,H,K$ by $\kappa$ for this paragraph. Then $0\le H\le1$ by dropping damping from the positive integral. We have $|f|\le1$, and $f$ is continuous, piecewise smooth with $|f'|\le2$. At its equatorial corner one can take both one-sided second derivatives of the supports. The chord argument applies because the first derivatives agree. For $H>0$ the previous positive transfer exists, including for $H_1$, which comes from origin zero. At an origin $a$ in the north the zero length choices give $H\ge \sin^2a\cos^2a=f(a)^2/4$, and in the south $f(a)\le0$. Thus $4x^2H-4xf(a)\ge-4$ for $x\ge0$. The integration by parts bound below, now with slope at most two, gives $I\ge-8y^3/3-16y^4/3$. The negative second derivative in the origin is bounded above by
 $$
- xK\le\kappa\frac{x+x^2+x^4/3}{(1+x^2)^2}\le\kappa,\quad
- K_t=f-4xK,\quad K_{tt}=f'-4xf+(12x^2-4)K.
+ \frac{12+20y^2+8y^3/3+16y^4/3}{(1+y^2)^2}\le12.
 $$
-In the north $x\sin(2t)\le2$ and in the south $f\le0$. These give the asserted bounds. The one-interval case follows from the same formulas. For the induction extend each branch to the left of $a$ by $H_{j-1}$, clip the branch at zero and set it to zero past $a+\pi/2$. At positive values the upper derivative bound $H_{j-1}'\le f$ holds on either side, by the differential inequality for each active branch. Equivalently, on any open interval of positivity $H_{j-1}-\int_0^t f$ is nonincreasing. A positive branch at a later point was positive earlier in the south, and in the north the derivative bound also holds when clipped. The join at $a$ therefore has no downward jump. At a join of height zero this follows from nonnegativity. The maximum over the extended branches is unchanged since $H_j\ge H_{j-1}$. This proves the bounds also at switches.
+The inequality follows by completing the square in the difference. With the constant lower support at $H=0$, the same argument gives the upper bound $(8y+2+8y^3/3+16y^4/3)/(1+y^2)^2<12$. Restoring the factor, the interpolation constant is $12\kappa$.
 
-For fixed $t$, $K(a,t;H_{j-1}(a))$ has second derivative in $a$ bounded below by $-54\kappa$. For the term $C H_{j-1}$ use $0\le C\le1$, $|C_a|\le2$, $C_{aa}\ge-4$ and the preceding bounds, giving $-(14+20+4)\kappa$. These product bounds follow also by differentiating in distributions, since the singular part of a semiconvex second derivative is nonnegative. For $I$, put $\delta=t-a$. With unit multiplier on $\sin(2v)$ the integral after multiplying by $C$ is
-$$
- I_0=\sin(2a)\frac{\sin(2\delta)+\sin(4\delta)}6
-       +\cos(2a)\frac{1-\cos(4\delta)}8 .
-$$
-Differentiating twice gives $|(I_0)_{aa}|\le14$. In the north multiply by $\kappa$. On crossing the equator add $(\kappa-1)C\gamma(a)$ to $I_0$, where
-$$
- \gamma(a)=\cos^2a+\frac{\cos^4a}{3\sin^2a}
- =\frac{\csc^2a+1-2\sin^2a}{3}.
-$$
-Here $\cos\delta\le\sin a$, $\gamma''\ge0$, $C_{aa}\ge-4\cos^2\delta$, $\sin^2a\,\gamma(a)\le1$ and $|\gamma'|\le2(\csc^3a+1)/3$. Hence $(C\gamma)_{aa}\ge-4-32/3\ge-15$. The added term joins with zero derivative at the equator. This proves the stated allowance.
+On an active transfer the derivative in its destination is $K_t=f-4\tan(t-a)K$.
 
-In the first quadrant use rays $(\sin t,\cos t)$ proportional to $(i,m)$ and $(m,m-i)$ for $0\le i<m$, in order. Append their quarter-turns and the south pole. Steps are at most $1/m$ and the two limits for $a$ are grid points whenever $t$ is. Store upper estimates in units $1/L$, with $L=10^{11}$. At each grid point maximize the transfer from grid origins using the previous upper estimates. Round up and add $\lceil 54\kappa L/(8m^2)\rceil$ units before capping at $\kappa L$. The chord bound applies to the true previous function, so no regularity of the rounded table is needed.
+In the first quadrant use rays $(\sin t,\cos t)$ proportional to $(i,m)$ and $(m,m-i)$ for $0\le i<m$, in order. Append their quarter-turns and the south pole. Steps are at most $1/m$ and the two limits for $a$ are grid points whenever $t$ is. Store upper estimates in units $1/L$, with $L=10^{11}$. At each grid point maximize the transfer from grid origins using the previous upper estimates. Round up and add $\lceil 12\kappa L/(8m^2)\rceil$ units before capping at $\kappa L$. The chord bound applies to the true previous function, so no regularity of the rounded table is needed.
 
 ### Integer comparisons
 
@@ -114,12 +103,12 @@ For reproducibility, the last column is $\lfloor L\sin^2 t\rfloor$ minus the sto
 
 | Order or shape test | $d$ | $m$ | $\kappa L$ | Grid index | Gap |
 |---|---:|---:|---:|---:|---:|
-|3|15|240|165398668627|942|210875507|
-|4|32|580|127323954474|2293|131758031|
-|5|54|1450|115632834699|5763|44827599|
-|6|81|4800|110265779085|19162|3426178|
-|Thirteen faces|12|1750|188000000000|6972|19104976|
-|Thirteen faces, half-turn|6|1750|339400000000|6983|4378715|
+|3|15|120|165398668627|471|233887043|
+|4|32|290|127323954474|1146|138519033|
+|5|54|725|115632834699|2881|47062567|
+|6|81|2400|110265779085|9581|3713508|
+|Thirteen faces|12|875|188000000000|3486|19371616|
+|Thirteen faces, half-turn|6|875|339400000000|3491|4548917|
 
 ## Fifteen is the minimum under a nonidentity rotation
 
@@ -343,25 +332,63 @@ $$
 $$
 Only $-\pi/2<s<0$ occurs in this last case at positive cosine. The formulas join with matching first derivatives at zero.
 
-All $H_j\le4\pi<13$ by dropping damping and integrating the positive part. On a nonnegative branch with $x=\tan d$, $xK\le13(3\sqrt3/16)+8$ since $xJ\le1$. Then $K_t=f-4xK$ has absolute value at most 50. For $t\ge0$ use
-$$
- K_{tt}=f'-4xf+(12x^2-4)K\ge-1-4\cdot13.
-$$
-For $t\le0$ use $C''\ge-4$ and $|J_{tt}|\le8$ to get $K_{tt}\ge-116$. For the latter bound, the factors $\sin d\cos d$ and $(A^2+AB+B^2)/3$ have absolute bounds through order two of $(1/2,1,2)$ and $(1,2,4)$ respectively. The same Lipschitz and lower second derivative bounds hold for $H_j$. As in the preceding angular proof, extend each branch to the left of $s$ by $H_{j-1}$, clip at zero and set it to zero past length $\pi/2$. At positive values $H_{j-1}'\le f$ where differentiable, by the branch equation. Thus the join has no downward jump of derivative. At zero use nonnegativity. Maxima preserve the bounds.
+### Error control using two successive pieces
 
-For fixed $t$ the lower second derivative of $C(t-s)H_{j-1}(s)$ in $s$ is at least $-116-2(1.3)50-4(13)=-298$, using $|C'|\le3\sqrt3/4<1.3$. Also $|J_{ss}|\le16/3$ by the same product estimate, with the second factor now bounded by $(1,1,8/3)$. In the crossing term put $c=\cos s\ge\cos d$. We have $0\le P\le1/(3c)$, $|P'|\le1+1/(3c^2)$ and $P''\ge0$, the last property immediate from $3P=\tan(-s)-\sin(-s)\cos(-s)$. Since $|C'|\le4c^3$ and $C''\ge-4c^4$, $(CP)_{ss}\ge-12$. These bounds give a common lower second derivative bound of $-440$ for the whole transfer in the origin variable.
+Here is a smaller interpolation allowance for the transfer. It is valid for both multipliers, $8$ and $67/10$. In particular $-1\le f\le8$, $|f'|\le 8$, and $f$ is continuously differentiable. At fixed destination $t$ the function of the origin,
+$$
+  s\longmapsto K(s,t;H_{j-1}(s)),
+$$
+has lower second derivative bound $-115$ in the semiconvex sense. Consequently every origin in a grid cell of angular width $\delta$ is covered by the larger endpoint value plus $115\delta^2/8$. The domain endpoints are grid points when the destination and initial angle are grid points.
+
+To prove this it suffices to find at each interior origin a smooth local lower support, touching there, with second derivative at least $-115$ at the contact. Indeed add $(115+\epsilon)s^2/2$. If the result were above a chord, a positive interior maximum of its difference from the chord would contradict the positive second derivative of that support. Then let $\epsilon$ decrease to zero. The transfers are continuous, including at a step of length $\pi/2$ where they tend to zero. This follows, for instance, by integrating $\sec^4$ and multiplying by $\cos^4$ of the step. The maxima are continuous by compactness and the continuously varying endpoints.
+
+Write $H=H_{j-1}(s)$, $y=\tan(t-s)$, $D=(1+y^2)^{-2}$. We have $0\le H\le4\pi<13$ by dropping damping from the positive part. If $H>0$, take an attaining transfer for the previous value. Discard zero length steps until its origin $r$ satisfies $0<s-r<\pi/2$. Keep $r$ and the earlier history fixed while varying $s$. This is a local lower support by the maximum rule, with discarded steps available as padding. Write $x=\tan(s-r)$. The previous transfer has derivatives $f(s)-4xH$ and $f'(s)-4xf(s)+(12x^2-4)H$ at $s$.
+
+Differentiate the last transfer twice, using these derivatives. With $z=\tan(v-s)$ under the integral, the second derivative of this support is
+$$
+ D\left[(12x^2-32xy+12y^2-8)H-4xf(s)+I\right],\qquad
+ I=\int_0^y (12y^2-32yz+20z^2)(1+z^2)f(s+\arctan z)\,dz.
+$$
+For example the first derivative is $4yK-4D(xH+\int_0^y z(1+z^2)f(s+\arctan z)\,dz)$. If $H=0$, use the constant zero as the previous lower support. The second derivative then equals $D[-8yf(s)-f'(s)+I]$.
+
+A nonnegative primitive of the kernel of $I$, zero at $z=0$, is
+$$
+ G(z)=12y^2z-16yz^2+20z^3/3+4z^3(y-z)^2 .
+$$
+The first three terms together are nonnegative by the discriminant. We have $G(y)=8y^3/3$. In the integral of $G(z)/(1+z^2)$, bounding the first three terms by themselves gives $7y^4/3$, and bounding the last by $4z(y-z)^2$ gives $y^4/3$. Integration by parts gives $I\ge-8y^3/3-64y^4/3$. Also $Dy^3,Dy\le3\sqrt3/16$. This already suffices when $H=0$.
+
+For $H>0$, completing a square gives
+$$
+ 12x^2-32xy+12y^2-8\ \ge\ 4x^2-20y^2-8.
+$$
+When $0<H\le1$, we claim $4x^2H-4xf(s)\ge-56$. This is immediate if $f(s)\le0$ or $x<1$. Otherwise $-3\pi/4\le s<0$ since $s-r\ge\pi/4$. The previous maximum can use a piece of length $\pi/6$ ending at $s$, with nonnegative incoming value. For $0\le u\le\pi/6$ one has $|\sin(s-u)|\ge|\sin s|(\cos u-\sin u)$. Therefore
+$$
+ H\ge\frac9{16}f(s)\int_0^{\pi/6}(\cos u-\sin u)^2du
+ =\frac9{16}f(s)(\pi/6-1/4)> f(s)/7.
+$$
+Now $4x^2H-4xf(s)\ge-f(s)^2/H\ge-56$. Together these estimates give more than $-115$ when $H\le1$.
+
+For $1\le H\le13$ the negative of the second derivative is at most
+$$
+ 1+D\left[(8+20y^2)H+64/H+64y^4/3\right].
+$$
+The bracket is convex in $H$. At $H=1$ it is at most $114(1+y^2)^2$ by coefficient comparison. At $H=13$ the difference between $114(1+y^2)^2$ and the bracket is $66/13-32y^2+(278/3)y^4>0$. This proves the claimed bound.
 
 ### Finite computation
 
-`angle_tables` uses the integer rays of the preceding angular proof on $[-\pi,\pi]$ with $p=512$ steps per half-quadrant, grid spacings in $[1/(2p),1/p]$ and $L=10^{11}$. For each destination, both limits for the origin are grid points. Maximize the rational transfers of the preceding upper values, round up in units of $1/L$, and add $\lceil440L/(8p^2)\rceil$ units for continuous interpolation between origins. As before the rightmost winning origin cannot move backward. If an earlier origin won at a later destination against a later origin, it would be positive there by the zero-length choice and the tie rule. It stays nonnegative going back on the overlap by the single sign change. The later origin, once at least as large, has smaller damping and cannot lose against that nonnegative branch. Thus divide and conquer retains the exact grid maximum.
+`angle_tables` uses the integer rays of the preceding angular proof on $[-\pi,\pi]$ with $p=216$ steps per half-quadrant for multiplier eight, grid spacings in $[1/(2p),1/p]$ and $L=10^{11}$. For each destination, both limits for the origin are grid points. Maximize the rational transfers of the preceding upper values, round up in units of $1/L$, and add $\lceil115L/(8p^2)\rceil$ units for continuous interpolation between origins. As before the rightmost winning origin cannot move backward. If an earlier origin won at a later destination against a later origin, it would be positive there by the zero-length choice and the tie rule. It stays nonnegative going back on the overlap by the single sign change. The later origin, once at least as large, has smaller damping and cannot lose against that nonnegative branch. Thus divide and conquer retains the exact grid maximum.
 
-For grid indices $t<B$ on the nonnegative half, the omitted loss is at least $(B-t)\min(\sin^2 t,\sin^2 B)/(2p)$ with the sines evaluated at the corresponding angles. The program accepts a cutoff only by strict comparison with this rational lower bound. `section_angles` compares angle sums by integer dot and cross products. It closes the full range without unresolved cells. Both signed contributions would be negative in a suitable central direction, contradicting the section inequality. The next paragraph details the ranges and the use of padding.
+For grid indices $t<B$ on the nonnegative half, bound the omitted loss by adding rational lower bounds for the integral of $\sin^2$ over each intervening cell. Adjacent integer directions $p_0=(u,v)$ and $p_1=(w,x)$ have squared lengths $S,T$. Parametrize their chord by $q(\lambda)=(1-\lambda)p_0+\lambda p_1$. Changing variables from angle to $\lambda$ makes the integrand $|vw-ux|\,q_1(\lambda)^2/\|q(\lambda)\|^4$, where $q_1$ is the first coordinate. Since $\|q(\lambda)\|^2\le\max(S,T)$, the integral is at least
+$$
+\frac{|vw-ux|(u^2+uw+w^2)}{3\max(S,T)^2}.
+$$
+Round each term down in units $1/L$ before summing into a prefix $A$. At a candidate cutoff $B$, it suffices that $A[B]>A[t]+V[t]$ for some earlier $t$, where $V$ is the rounded upper bound for the transfer. The code finds the first strict crossing by binary search. The proposed angular subdivision is checked for complete coverage and all angle sums are compared by integer dot and cross products. The two signed contributions would be negative in a suitable central direction, contradicting the section inequality. The next paragraph details the ranges and the use of padding.
 
 ### Sharpness and the thirteen-side case
 
 When there are exactly thirteen sides, each of the two arcs must use at least three pieces (counting the half of the split side). Moreover there is a line through the solid centroid in the section plane for which the integral of the squared negative height is strictly greater than **6.7** times that of the squared positive height. These are simultaneous necessary conditions, with no restriction on the other sections.
 
-For the first assertion use the same test on the pairs $(m,n)=(1,13),(2,12)$ with $p=512$ and positive multiplier eight. For the second, replace eight by $67/10$ and nine in the crossing term by $77/10$. Every interpolation bound remains valid. Use $p=384$ and test $(m,14-m)$ for $1\le m\le7$. The conclusion is the existence of a direction violating the smaller multiplier, by the same covering of angular lengths. The verifier uses the full $a$ range and the shorter arc by piece count on the left. To handle at most twelve sides with multiplier eight, test $(m,13-m)$ for $3\le m\le6$. After padding to thirteen pieces, if the smaller count is one or two, pad only the longer arc by one more piece and apply the first assertion's test. A table prefix is shared when a starting ray occurs more than once for the same multiplier. In the program order, the three runs close 75, 170 and 62 cells.
+For the first assertion use the same test on the pairs $(m,n)=(1,13),(2,12)$ with $p=216$ and positive multiplier eight. For the second, replace eight by $67/10$ and nine in the crossing term by $77/10$. Every interpolation bound remains valid. Use $p=120$ and test $(m,14-m)$ for $1\le m\le7$. The conclusion is the existence of a direction violating the smaller multiplier, by the same covering of angular lengths. The verifier uses the full $a$ range and the shorter arc by piece count on the left. To handle at most twelve sides with multiplier eight, test $(m,13-m)$ for $3\le m\le6$. After padding to thirteen pieces, if the smaller count is one or two, pad only the longer arc by one more piece and apply the first assertion's test. A table prefix is shared when a starting ray occurs more than once for the same multiplier. In the program order, the three runs close 75, 187 and 65 cells. Each pair of rays has fixed rational transfer coefficients, so the verifier computes them only once per grid. It also caches the inherited scalar travel bound. The inherited two-sided fan estimate sums the same nonnegative terms starting from the outer ends, stopping when their subtotal reaches the current bound. The two cells incident to the central index have unchanged endpoint bounds since adjacent fan determinants equal the fan scale.
 
 The lower bound of thirteen **sides of a section** is attained by a monostable **fifteen-face solid**. This also proves that the minimum with two distinct mirror planes is fifteen, since their product is a nonidentity rotation. Take the following half-spaces, using all sign choices independently:
 $$
@@ -461,12 +488,96 @@ The class `Peak` uses the smaller of this and the original upper bound on the sa
 
 With these changes the inherited support and section tests reject the entire domain. `peak_check` starts from the full angle interval and radius $[1/3,1]$ with the initial lower endpoint rounded down. It calls both closed children unless a necessary condition has failed or a section bound has given a contradiction. It cannot pass an unresolved box at the depth limit. The replay visits 117 boxes, including internal nodes, and ends 22 branches by the section test. This rules out the last possible maximizer, completing the exclusion of tree 8951.
 
-This tree was present in the 99-tree list in #298245. Combining with that list leaves **at most 98** rooted trees still to consider. The new code checks the stated exclusion directly. The count 98 additionally uses the list from #298245. No uniqueness or existence of a realization is implicit in these tree counts.
+Tree 8951 was present in the 99-tree list in #298245. It is separate from the following thirteen exclusions.
+
+## Thirteen further exclusions by coupled spherical caps
+
+Number the trees from zero, with the recursive ordering used above. The following trees on thirteen labels cannot be blocker trees of a homogeneous monostable polyhedron.
+
+**3123, 3953, 4205, 4235, 4236, 5696, 5818, 10804, 11172, 11250, 11403, 12025, 12396.**
+
+For these thirteen exclusions the computation is independent of the earlier list of surviving marks and of the earlier angular cuts. The function `cap_paths_proof` constructs the trees afresh and covers **88** possible choices of a maximizing label at depth at least four. A tree topology can admit many metrics and many embeddings. Excluding one requires a bound valid for the entire class.
+
+### A strip of possible polar directions
+
+Keep the notation $a_i$, $e=a_0$, $\|e\|=1$ and put $r_i=\|a_i\|$. If $j$ is a child of $i$, then $a_i\cdot a_j>r_j^2$. Over $h$ steps of a directed path the end radius is at most the initial radius times
+\[
+  F_h(c)=\cos^h(\arccos(c)/h)
+\]
+where $c$ is the cosine between the ends. For one step the actual cosine must be positive. For longer paths use the triangle inequality for spherical angles and concavity of log cosine. Appending a unit test direction as a last step bounds the projection of the endpoint onto it by the initial radius times $F_{h+1}$ of the corresponding cosine. A nonpositive final projection already satisfies this upper bound. Repeating an endpoint is allowed in these relaxed inequalities.
+
+Let $d$ be the depth of a maximizer of $M=\max_i(-e\cdot a_i)$. We have $M\ge1/3$ by the centroid bound. Also $M\le F_{d+1}(-1)$, ruling out depths below four. Number its path by depth from zero to $d$. Every radius on it lies in $[M,1]$. At step one the direction cosine against $e$ is at least $1/3$.
+
+Use a central plane through the root direction and a chosen intermediate direction $n_k=a_k/r_k$. If they are collinear, choose any such plane. Put $n_i=a_i/r_i$. Invert the travel bound with
+\[
+  C_h(u)=\cos\!\big(\min\{\pi,h\arccos(u^{1/h})\}\big).
+\]
+For a trial radius $r_i$, every path label must satisfy **simultaneously**
+\[
+ \max\{C_i(r_i),-M/r_i,\ \text{previous cosine cut at }i\}
+ \le e\cdot n_i\le -C_{d-i+1}(M/r_i),
+\]
+\[
+ n_k\cdot n_i\ge
+ \begin{cases}
+ C_{k-i}(r_k/r_i)& i<k,\\
+ 1&i=k,\\
+ C_{i-k}(r_i/r_k)& i>k.
+ \end{cases}
+\]
+The right endpoint of the first interval encodes the need to reach a distant terminal projection. It uses the same $r_i$ as the second cap. This coupling is useful even for a very long branch.
+
+The code subdivides the angle of $n_k$, $r_k$ and $M$. For each label, it further subdivides the possible radii into closed bins. It takes the weaker endpoint bound in each inequality and allows the angular uncertainty of the anchor by adding its maximum angular distance from the central direction of the box, capped at $\pi$. The projection onto the plane lies in the closed unit disk cut by the resulting strip and half-plane.
+
+For a ray $u$ the upper support on any one cap $v\cdot x\ge t$, $\|v\|=1$, is $\|u\|$ if $u/\|u\|$ belongs to the cap. Otherwise it is
+\[
+ t(u\cdot v)+\sqrt{1-t^2}\,|\det(u,v)|.
+\]
+For a negative second coordinate of $u$ there is an additional linear bound. With anchor direction $(c,s)$, $s>0$, substitute the lower bound $(t-cx_1)/s$ for $x_2$ and maximize the resulting linear function at the two ends of the strip. Take the minimum of these upper bounds, multiply by the appropriate radius endpoint according to sign, and maximize over admissible bins. A child at distance $j>0$ from the path has the additional bound from $F_{j+1}$ in each bin. Here too the bound is monotone in the available angle and radius.
+
+Every label has axial coordinate at least $-M$. Thus a support upper bound at $(z',x')$ gives one at $(z,x)$ by positive rescaling and adding a nonpositive multiple of $e$. For $b=x/x'\ge0$ and $bz'\ge z$, use $bU(z',x')+(bz'-z)M$. The code applies this over each half of the fan. It also uses $H(u)\le3H(-u)$ for the full polar support $H$, by the same centroid bound.
+
+### Sharing one label between several rays
+
+Let $U_i$ denote outer supports for the individual labels. The section has gauge $H(u)=\max_i a_i\cdot u$. Bounds from individual labels give lower bounds on $H(u)$ of $-U_i(-u)$ and $-U_i(u)/3$. Along a chord between adjacent rays, a linear lower bound from the same label works throughout. The code can use two such lines and split the chord at their intersection. On the other hand, upper bounds at the two rays interpolate to an upper bound by convexity.
+
+For a line through the centroid let $f$ be a linear form vanishing on that line. The ratio of the two second moments on the two sides is at most eight, as proved in the section argument. Work with a fan containing that line. For adjacent rays $u,v$ in the same half-plane, take $A=|f(u)|$, $B=|f(v)|$. Up to a common factor, the contribution for a linear gauge from $a>0$ to $b>0$ is
+\[
+ |\det(u,v)|\frac{(Ab)^2+Ab\,Ba+(Ba)^2}{(ab)^3}.
+\]
+This follows either by integration along the chord or by taking the second moment of the triangle with vertices $0,u/a,v/b$. A choice of lower lines gives an upper bound $P$ on one side. On the other side the interpolated upper bounds $h_j$ give a lower value $V$ for the moment. If $V>8P$, the box is impossible.
+
+One can also certify a loss from the upper bounds $h_j$. Set $w_j=-\partial V/\partial h_j\;/4$, with the derivative taken before rounding, and round each $w_j$ down. Then a lower bound $\Delta$ on $\sum_j w_j(h_j-H(u_j))$ gives a moment of at least
+\[
+ V\,(1-\Delta/V)^{-4}.
+\]
+Indeed use the measure proportional to $f^2$ times the upper chord gauge to the power $-4$, and apply Jensen's inequality to the ratio of the interpolated true gauge and the upper chord gauge. The unrounded weights are the integrals of the linear interpolation weights divided by the upper chord gauge against the unnormalized measure. Rounding them down is safe since every deficit is nonnegative.
+
+To compute $\Delta$, assign each ray to a label attaining the largest outer bound, retaining only rays where the second bound $b_j$ is strictly less than $h_j$. A grouped collection of unnamed off-path labels may serve as a competitor but never receives a loss correction. In the retained rays for an individual label $i$, that label can actually attain the maximum on only one consecutive interval, possibly empty. This follows by intersecting the normal cone of a point with an open half-plane of directions. The weight at either boundary ray need not be zero because it includes its neighbouring chord. The half fan used in the code includes the first boundary ray and drops the last one, so the separation between retained rays is strictly less than $\pi$. Dropping a nonnegative deficit is safe.
+
+On rays outside the interval the support is at most $b_j$. On the interval $I$ use one and the same vector $a_i$. A lower bound on this label's contribution to the loss is therefore
+\[
+ \max\left(0,\ \sum_j w_j(h_j-b_j)
+ -\max_{I}\left[U_i\!\left(\sum_{j\in I}w_j u_j\right)-\sum_{j\in I} w_j b_j\right]\right).
+\]
+The bracket includes the empty interval of value zero. To bound the support at the sum, express it as a nonnegative linear combination of adjacent integer rays. All intervals are checked. The sets receiving corrections for different labels are disjoint. With the moment evaluated in integer units, let $V_0$ be the sum of the floors on $n$ chords. The final comparison uses $V_0$ as the prefactor and $V_0+n$ in the denominator of $\Delta/V$. This weakens both factors in the safe direction.
+
+### Finite coverage and reproducibility
+
+Each proof step rules out either all angles for the chosen anchor or all cosines below a stated cut. The integer parameter $p$ on the first quadrant represents the direction $(P^2-p^2,2Pp)/(P^2+p^2)$ with $P=4096$. Reflect for the second quadrant. The parameter varies continuously between split endpoints. The scale of the radius and cosine bounds is $Q=2^{17}$. For the travel tables the helper samples the half-angle tangent at multiples of $2^{-14}$, using integer powers of Gaussian integers up to the first passage through $\pi$. A lower bound on $C_h$ comes from the first sampled radius cost whose ceiling is at most the input lower bound. Passing $\pi$ gives the trivial lower bound $-1$. An upper bound on $F_h$ comes from a sampled angle whose cosine after multiplication by $h$ is certified at least the input upper bound. For this test a rounded-up cosine must be strictly greater than the target, with the zero-angle endpoint always available. This convention covers exact equalities and the nearly antipodal directions.
+
+NumPy is used for integer arrays. Square root proposals are checked by squaring, and directions proposed by trigonometric functions are used only after checking the integer fan. No floating point comparison decides a moment inequality. In the array expressions the anchor numerators have absolute value at most $2P^2$, ray coordinates at most $4096$, cap bounds at most $Q$, and square root upper bounds at most $Q+1$. The products of a ray, an anchor numerator and a cap coordinate, including the sums of such products, fit signed 64-bit arithmetic. Ratios involving small denominators are capped by the unit disk bound before multiplying by a radius. The moment sums, derivative weights and interval gains use Python integers.
+
+Off-path branches have two encodings. An envelope records only a maximum distance at each path position. It applies also to a shorter path that can be padded with copies of its terminal vector, provided every off-path label at position $i$ and distance $s$ is covered from some earlier or equal position $j$ by a distance at least $i+s-j$. This condition uses only the travel bound. A labelled encoding instead uses one slot per off-path label. Its transfers require an injective matching with the same distance test. This is what permits the joint loss correction on those labels. The code reconstructs every marked path from its tree and checks these conditions.
+
+The compressed data supply subdivision decisions and choices of lines only. Every split covers the full remaining rectangle with closed children after the elementary reach tests, and every terminal rectangle must pass a fresh arithmetic exclusion. The verifier checks 91 implications in 53,037 subdivision nodes. The count of at most **85** remaining trees additionally uses the 99-tree list from [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245), including the separate exclusion of tree 8951 above. The unrestricted interval stays **[13,14]**.
+
 
 ## Faster replay of the inherited lower bound
 
 The earlier notes below retain the original notation. I changed the following implementation details to save verification time.
 
+* There is a shortcut for the inherited twelve-label computation. The spherical test above uses no lower bound for twelve faces. For a selected maximum on a twelve-label tree, encode the path and its other labels in the same way. If a proved terminal profile dominates it, this is already a contradiction. The test only needs the centroid restrictions, the blocking inequalities and the lower bound on depth. Shorter paths may be padded by duplicating their endpoints, and unused slots only enlarge upper bounds. The code still constructs all 605 profiles in 46 groups. For each crossing implication for an uncovered maximum it marks the corresponding group as needed. It also retains all the groups needed by tree 8951. This leaves 23 of the 46 groups to replay. Length hints serve only to skip unused instructions. Each retained group must pass the complete arithmetic test starting with its full angular and radial domain.
 * `paired` caches both signs of a fan for a single arm. On opposite rays the extrema of each dot product change from $(f,g)$ to $(-g,-f)$. For an arm's first bound, the integer identity $\lfloor -n/2\rfloor=-\lfloor(n+1)/2\rfloor$ gives the opposite lower bound. Only the two largest descendant bounds are needed by a section test. The tests using the three largest values still call the original support routine.
 * `factors` evaluates the original knot coefficients using common integer denominators and exact partial sums. For consecutive homogeneous knots $(u,x,d),(v,y,e)$, let $A=ue$, $B=vd$ and $h=uy-vx$. The two weights have numerators $h(3A^2+2AB+B^2)$ and $h(A^2+2AB+3B^2)$ over $12(de)^3$. These are exactly the weights given below. All scale changes and floors are at the same steps as in the original proof.
 * `Chords` narrows the possible first and last active knots of a single linear form in the dual estimate. Write $V_i$ for the exact rational polygon knots on the boundary of $C_i=1$ in the earlier notation. A nonempty run of strict activity contains an original polygon vertex, since the form is linear on each edge. Every original vertex between the first and last active knots must be active. Suppose $i<m<j$ and both $V_i,V_j$ are active. In the nonparallel case, expansion in their positive cone gives
