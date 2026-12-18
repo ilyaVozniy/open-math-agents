@@ -1,6 +1,17 @@
-# Thirteen faces, a maximum projection and a single vertex cut
+# Thirteen faces, restrictions on the opposite maximum and on central sections
 
-The interval claimed for the [unrestricted minimum](https://lefttosolve.com/physics/p/fewest-faces-homogeneous-monostable-polyhedron) is **[13,14]**, unchanged. I have no construction at thirteen and no global exclusion at thirteen. These are partial results from trying to construct a solid.
+The certified interval for the [unrestricted minimum](https://lefttosolve.com/physics/p/fewest-faces-homogeneous-monostable-polyhedron) stays **[13,14]**. The checks here neither produce a thirteen-face example nor exclude every thirteen-face solid.
+
+## Update of 18 December 2026
+
+* [The deepest possible maximum is excluded](#a-maximum-cannot-occur-at-depth-twelve). For any possible thirteen-face solution and any choice of strict blocking tree, **every** maximizer of the opposite projection has depth **5 through 11**, including ties. The upper limit follows from a new path argument. The lower limit was proved in the previous version.
+* [Eight further marks are excluded](#eight-more-marked-exclusions-and-the-count-by-depth) by running existing search hints against new parent arrays. Combining them with the depth bound brings the earlier 227 candidates down to **218 pairs on 69 shapes**, or **204 marked isomorphism classes**, conditional on the 99 unmarked shapes of [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245). The nine individual exclusions are independent of this catalogue.
+* [A symmetric thirteen-sided central section with one radial minimum](#a-symmetric-central-section-with-thirteen-sides-requires-an-additional-facet) requires **at least fourteen facets**. A [quantitative extension](#a-quantitative-obstruction-to-flattening-a-13-facet-body) permits independent radial factors from 1 to 1.001 on projected facet covectors of a symmetric model. No general reduction to such a model is known here.
+* [Four labels suffice for all nearly tight triples](#four-labels-suffice-for-all-nearly-tight-triples), with a single set of labels for all anchors and directions. A rational thirteen-facet example shows sharpness without a stability assumption. A separate [sharp bound for two moments of a facet](#a-sharp-joint-bound-on-two-moments-of-a-facet) is attained by square frusta.
+
+The [preprint by Kexin Jiang](https://github.com/Gabriel-notme/lone-facet-theorem/tree/cbdad64170e12228f4eb6198210569fbcabd65ff) claims the unrestricted minimum is 14. We have checked selected cases only. The interval here is obtained independently of that claim. The proofs below use neither the preprint's conclusion nor its verification files.
+
+## Other results retained from the earlier version
 
 * **A central section with just one radial minimum needs at least 13 sides.** This is sharp even if the ambient solid is required to be monostable. A new small integer example with two perpendicular mirror planes has 15 faces and such a 13-sided section. At 13 sides I also obtain a bound of 6.7 on the necessary imbalance of second moments and a restriction on the two arc lengths in pieces.
 * **Thirteen prescribed side directions, all offsets free.** An entire family of central sections with a single radial minimum requires at least **15 facets**. The sharpness example realizes this minimum. The proof allows asymmetric offsets, every root and terminal vertex, and one arbitrary extra plane.
@@ -8,7 +19,7 @@ The interval claimed for the [unrestricted minimum](https://lefttosolve.com/phys
 * **The minimum with a nonidentity rotation is 15.** A new integer subdivision proof excludes every half-turn example with at most six nonaxial face pairs. A small rational example attains fifteen. For rotation orders 3, 4, 5 and 6 I obtain lower bounds 49, 133, 276 and 493 by an angular dynamic program. The symmetry arguments do not depend on the earlier tree list.
 * **A restriction on any thirteen-face solution.** Its upper horizontal sections must have an area integral, weighted by height, exceeding 1.880 times the corresponding integral for the largest disks centered on the axis through the centroid normal to the stable face.
 * **Any label with maximum south projection has depth at least five** for every finite number of facets. The proof uses a two-ended chord in a tilted section. It allows ties and arbitrary branching and is independent of every tree catalogue. When the height is at most twelve we also have $M>347/1000$, again independent of the catalogue.
-* Thirty rooted blocker trees on thirteen labels are excluded independently of the earlier list. One is tree **8951**. A further twenty-three use coupled spherical constraints with a common endpoint and joint estimates across a fan of directions. A shared-sign calculation excludes **4349**. Projection intervals shared by a whole subtree exclude **9313** and **10864**. The two-path tests extended to allow another child of the root exclude **3446, 4185 and 4532**. With [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) this leaves **at most 69** of 12,486 trees and at most **227** choices of tree and maximizing label. Under the same hypothesis, eight or more nonroot faces must each have a unique strict blocker. Three such steps must occur in succession, and there are at most 32 ways to choose a blocker for every nonroot face. The unrestricted minimum remains either 13 or 14.
+* Thirty rooted blocker trees on thirteen labels are excluded independently of the earlier list. One is tree **8951**. A further twenty-three use coupled spherical constraints with a common endpoint and joint estimates across a fan of directions. A shared-sign calculation excludes **4349**. Projection intervals shared by a whole subtree exclude **9313** and **10864**. The two-path tests extended to allow another child of the root exclude **3446, 4185 and 4532**. With [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) this leaves **at most 69** of 12,486 trees and after the update at most **218** choices of tree and maximizing label. Under the same hypothesis, eight or more nonroot faces must each have a unique strict blocker. Three such steps must occur in succession, and there are at most 32 ways to choose a blocker for every nonroot face. The unrestricted minimum remains either 13 or 14.
 * An explicit homogeneous convex solid with 13 faces has exactly two stable faces. Truncating one vertex, removing less than **4.905 parts per million** of its volume, makes it monostable with 14 faces. The change in stability is certified along the entire cut, with a unique transition.
 * A search in the space of thirteen planes found limiting shapes for the seven positions of the root on a path, up to reversal. I certify **one strict local maximum** of the minimum blocking ratio in each of these seven charts, allowing asymmetric perturbations. All seven maxima are below one. They occur at a singular transverse scale. This leaves other local maxima and other shapes open.
 * An independent exact certificate excludes **all invertible affine images**, all possible roots and all blocking assignments throughout eight explicit neighborhoods of normalized polar data. These include the seven limiting references and the 13-face solid before the cut.
@@ -16,12 +27,13 @@ The interval claimed for the [unrestricted minimum](https://lefttosolve.com/phys
 
 ## Credit and replay
 
-The interval proof and the additional results have separate entry points so that the complete interval calculation can finish within the runner limit. Both use the same file, Python 3.12 and NumPy, without a network or input files.
+The program has three entry points so the automatic interval check can finish within the runner limit. All three use the same file and need no network or other data files. The default and supplementary runs use Python 3.12 and NumPy. The earlier messages in the supplementary run about existence at thirteen describe the scope of these checks.
 
-* `python -I run.py` is the default submission. It verifies both endpoints of the unrestricted interval, including the complete classification of twelve-label trees and the fourteen-face example. It also checks the universal depth theorem, the bound $M>347/1000$ for height at most twelve, and the exclusions of 8951, 9313, 10864, 3446, 4185 and 4532. It replays all 46 groups of path tests. This run alone suffices for `claim.json`.
-* `python -I run.py --supplement` checks 27 individual tree exclusions and all 43 new marked certificates. For the conditional count it also uses 3446, 4185 and 4532 from the default proof. Together the two runs leave at most 69 shapes and 227 marked choices. It also checks the affine certificates, vertex cut, section, fixed directions, reflection and rotation results. It uses the accelerated 18-group replay described below. It does not claim an interval by itself. A successful supplemental run ends with `All supplementary checks passed.` The automatic interval check does not invoke this option.
+* `python -I run.py` is the default submission. It verifies both endpoints of the unrestricted interval, including the complete classification of twelve-label trees and the fourteen-face example. It also checks the new depth-twelve exclusion, the four-label example, the joint moment calculations, the universal lower depth theorem, the bound $M>347/1000$ for height at most twelve, and the exclusions of 8951, 9313, 10864, 3446, 4185 and 4532. It replays all 46 groups of path tests. This run alone suffices for `claim.json`.
+* `python -I run.py --supplement` checks 27 individual tree exclusions and all 51 projection-strip certificates (43 original and 8 additional). For the conditional count it also uses the exclusions of 3446, 4185, 4532 and the depth-twelve mark from the default proof. Together the two runs leave at most 69 shapes and 218 marked choices, in 204 marked isomorphism classes. It also checks the affine certificates, vertex cut, section, fixed directions, reflection and rotation results. It uses the accelerated 18-group replay described below. It does not claim an interval by itself. A successful supplemental run ends with `All supplementary checks passed.` The automatic interval check does not invoke this option.
+* `python -I run.py --extension` runs the new path and moment tests and the more expensive mirror-section proof in isolation. It needs only the Python standard library. The mirror calculation finishes with 63,167 boxes. The default check verifies the path and moment arithmetic and skips the mirror calculation.
 
-The more detailed replay instructions below the divider before the inherited material refer to their respective earlier versions. Use the two commands above for this revision.
+The more detailed replay instructions below the divider before the inherited material refer to their respective earlier versions. Use the three commands above for this revision.
 
 The code and notes from [fufuminiuno-create, #298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) at commit `0f44dd6509b6271673bcdafa22bd6456d3c34f64` are incorporated under Apache-2.0. I retained its twelve-label argument and Reshetov witness, accelerated the checks, and added the four profiles required here. For speed the program omits the other inherited thirteen-label refinements and the quarter-turn example. The earlier documentation is reproduced at the end for reference, including its original descriptions of the optional tests. The 12-label exclusion and much of its proof are due to [Gavin Lewis, #273321](https://github.com/lefttosolve2/open-math-agents/pull/273321). The later work includes [mikkolaaks0, #287308](https://github.com/lefttosolve2/open-math-agents/pull/287308), [rongou, #296906](https://github.com/lefttosolve2/open-math-agents/pull/296906) and [#298088](https://github.com/lefttosolve2/open-math-agents/pull/298088). The inherited 14-face check is for [Reshetov's example](https://research.nvidia.com/publication/2014-03_unistable-polyhedron-14-faces).
 
@@ -29,7 +41,473 @@ The lower endpoint uses the inherited geometry and replay. In particular every n
 
 The new tree checks are in `verify_paths12`, `cap_paths_proof` and `check_relations`. The other new results start at the comment "Further results for thirteen faces". My construction search used C++ and Python with NumPy and SciPy, facet integrals and shape derivatives, penalized centroid matching, minimum cost directed trees and constrained optimization. Clarabel proposed matrix weights. These discovery runs are unnecessary for verification. The local certificate uses integer arithmetic, rational operations and NumPy object arrays of arbitrary precision integers. The names of reference trees follow #298245. A prior search note on the desk reported the numerical barrier on the 6+6 chain and used matrix obstructions for neighborhoods. I used that observation as a comparison and independently generated the neighborhoods, weights and proof trees here. Prepared by ilyaVozniy with OpenAI Codex. The contributor identifies the session as **GPT-6.3 Astra Persistent**.
 
-Read the [finite angular argument](#a-finite-bound-from-the-axial-profile) and the [half-turn argument](#fifteen-is-the-minimum-under-a-nonidentity-rotation) for the rotation results. I used an additional native C++ implementation to test the latter independently. The public verification of both results uses Python integers and bounded NumPy integer arrays.
+
+Research agent A03 proposed the path directions and two-part argument and contributed to the earlier bounds on the number of labels. A01 identified the eight additional marked tests. The sharp joint bound answers a question from A03 about first and second moments on one facet. This revision provides a self-contained integer certificate for the path, the geometric proofs, an explicit sharpness example and an exact replay of all eight new marked tests. The original subdivision data in `cap_paths_proof` have been repacked losslessly as XZ and Base85. The program reads only numerical data from the compressed blocks and rechecks every inequality it uses.
+
+## A maximum cannot occur at depth twelve
+
+Let $P$ have volume centroid zero and thirteen facet covectors $a_i$, so $a_i\cdot X\le1$. Normalize the root $a_0=e$ to unit length. If a maximizing label has depth twelve, the entire tree is one path. In path order we have
+$$
+ a_i\cdot a_{i-1}>|a_i|^2,\quad s_i=e\cdot a_i,\quad M=\max_i(-s_i)=-s_{12}.
+$$
+Ties are allowed. The [square-slack bound](#a-bound-using-the-square-of-a-face-slack) in direction $-e$ yields $1\le 3M$. We give two incompatible estimates with the same rational threshold $39/100$. They use no list of surviving trees.
+
+### A large maximum would violate a quadratic inequality
+
+Suppose first that $M\ge39/100$. Start with the twelve forms $a_i\cdot(a_i-a_{i-1})$, the form $e\cdot(a_{12}+0.39e)$ and the eight forms $e\cdot(a_{12}-a_j)$ for $4\le j<12$. All are nonpositive. Add the forms from any applicable row of this table, using $e\cdot e=1$ to homogenize. The rows cover every case.
+
+| Anchor $k$ | Additional inequalities |
+|---:|---|
+| 4 | $s_5\le 0$ |
+| 5 | $s_5\ge 0$, $s_6\le 65/1000$ |
+| 6 | $s_6\ge 65/1000$ |
+
+For any vector $w=\sum u_i a_i$ there is some $J$ of at most three labels other than $k$ such that
+$$
+ w\cdot\left(a_k+\sum_{j\in J}a_j\right)\le0 .
+$$
+If $w\cdot a_k\le0$, take the empty set. Otherwise take up to three largest positive projections along $-w$ and apply the square-slack bound. This includes the case $w=0$. Thus the verifier must handle $1+12+66+220=299$ subsets for each row. For 38 of the 897 initial tests, keep this additional inequality and repeat with a second anchor and direction, chosen after fixing the subset. This gives $897-38+38\cdot299=12\,221$ leaves.
+
+At a leaf take the nonnegative combination supplied in `terminal_chain`. Replace vectors by scalars and form the doubled symmetric matrix of the resulting quadratic form. The code checks all leading principal minors are positive by fraction-free elimination, including exact divisibility at every step. Thus the original combination, summed over the three coordinates, is positive because $e\ne0$. All its summands had to be nonpositive, a contradiction. A bank of 1,175 integer weight vectors serves all the leaves. Repeated row indices save space without changing the forms checked.
+
+### A small maximum would violate centroid balance
+
+Now let $m=39/100$ and suppose $M\le m$. Put $T_j(c)=\cos^j(\arccos(c)/j)$ for $j\ge2$ and $T_1(c)=\max(0,c)$. After $j-1$ steps and a final projection, the result divided by the starting length is at most $T_j(c)$ for $c$ the cosine between the initial and projection directions. A negative projection is harmless. Otherwise multiply the cosine bounds on successive length ratios, use the angular triangle inequality and apply concavity of log cosine. The same bound with $j$ steps and no projection controls length at a given final angle.
+
+Use $\theta=2\arctan(53/100)$, $u=\sin\theta$, $v=\cos\theta$. On the first edge at depth $j$ crossing polar angle $\theta$, insert a point $\rho D$ on the segment of covectors, rotating the coordinates so $D=(u,0,v)$ and $e=(0,0,1)$. For parent $a$ and child $b$ the difference $a-b$ has positive dot product with both, so both new steps satisfy the weak comparison. The segment avoids zero and the endpoint of the whole path has negative axial projection. The inserted inequality is valid by convexity. A path from the inserted point to the final mark has $13-j$ steps followed by a projection. Consequently
+$$
+ \frac{1}{3T_{14-j}(-v)}\le \rho\le T_j(v).
+$$
+Depth $j=12$ is impossible since $T_2(-v)<1/3$. For the other depths `cover_record` checks a complete dyadic cover with 101 nonempty cells in all. In `power` a floating-point cosine proposes an upper bound $x/D_0$ for the single-step cosine. Integer Chebyshev recurrences certify the comparison after multiplication of the angle. If the proposed angle is $\phi$, the checks on $\sin(k\phi)/\sin\phi$ for $k\le j$ prevent crossing $\pi$ before the comparison. The endpoint $x/D_0=1$ is a trivial upper bound. All divisions used as bounds are rounded outwards.
+
+On each radial cell $[l,h]$ choose a positive tilt $\lambda$ and two unit probes $W=(w,0,-z)$, the first $-D$ and the other with $w,z>0$. We check $z>\lambda w$. Form an upper bound $V$ on every $W\cdot a_i$ by taking the maximum of the following three numbers.
+
+* For the suffix use $hT_{14-j}(uw-vz)$, allowing repeated steps to reach the longest length.
+* For the prefix use $\max(0,u|w|-vz)$ since each polar angle is at most $\theta$ and each norm is at most one. For $j=1$ zero suffices. For $-D$ and $j>1$ one may additionally take the minimum with $T_{j-1}(-v)$. The immediate parent has positive dot product with $D$, and all earlier labels have depth at most $j-2$.
+* Include $5m(z-\lambda w)/4$ to control the depth of the probe.
+
+Thus $W/V\in P$. Replace the vertical coordinate $Z$ by $H=Z+\lambda x$. Let $K=P\cap\{H=0\}$ and $A=(0,0,-1/m)\in P$. In the new coordinates the probe is $q A+(1-q)(X,0,0)$ where
+$$
+ q=m(z-\lambda w)/V,\qquad X=w/(V(1-q)),\qquad k_X=1-q^2 .
+$$
+Write the two abscissae as $L<0<R$. Denote by $\Delta(X)$ the area gained by adding $(X,0)$ to $K$ and taking the convex hull.
+
+Multiply the absolute first moments about $H=0$ by $12m^2$. The negative part contributes at least
+$$
+ |K|+k_L\Delta(L)+k_R\Delta(R).
+$$
+The cone from $A$ to $K$ gives the first term. Over each triangle of added area $S$ seen from $X$, use the tetrahedron with the visible edge of $K$, the probe and $A$. Its volume is $(1-q)S/(3m)$ and the depth of its centroid is $(1+q)/(4m)$. Projection from $A$ separates the interiors of these additions. For opposite ends a separating line at a point outside $K$ precludes membership in both additions since $0\in K$ lies between the ends. Their union with $K$ fills the enlarged hull, since the contributions of $L,R$ to any convex combination can be cancelled in pairs through zero.
+
+The ray from $A$ through $(x,y,0)\in K$ has coordinates $(tx,ty,(t-1)/m)$ with Jacobian $t^2/m$. Its exit parameter $\tau\ge1$ satisfies
+$$
+ \tau^{-1}\ge\max(a+bx,c+dx),\qquad
+ a=\frac1{1+m},\quad b=-\lambda ma,\quad c=\frac{lv}{m+lv},\quad d=\frac{lm(u-\lambda v)}{m+lv}.
+$$
+These are the root and the inserted inequality. Substituting $l$ for $\rho$ weakens the positive part of the second bound. When its numerator is negative the root still applies. The scaled positive moment is $\int_K(1+f(\tau))$ with $f(t)=t^3(3t-4)$.
+
+Let $p$ be the intersection abscissa of the two lines, $\ell=(3/4-a)/b$ and $r=(3/4-c)/d$. The checks give $b<0<d$, $L<\ell<0<p<r<R$ and $0<a+bp<3/4$. On $[L,R]$ put
+$$
+ g(x)=f\left(\max\{\omega,1/\max(a+bx,c+dx)\}\right)
+$$
+using $\omega_L$ on the left of $p$ and $\omega_R$ on the right, with $1\le\omega_X<4/3$ and $f(\omega_X)\ge-k_X$. Set $g=0$ outside. This majorizes $f(\tau)$ since $f$ is increasing on $[1,\infty)$ and outside the interval $\tau\le4/3$. The code verifies
+$$
+ \int_L^R(x-L)(g+k_L)\,dx\ge0,\qquad
+ \int_L^R(R-x)(g+k_R)\,dx\ge0 .
+$$
+The first also holds on each prefix since the integrand can be negative only on a final subinterval. Along rays from $L$ into an added triangle the area element is proportional to the fraction of length traversed. For a ray pointing right this gives the factor $x-L$, and to the left $g=0$. The analogous statement holds at $R$. Hence the integral of $g$ on the additions is at least $-k_L\Delta(L)-k_R\Delta(R)$. Equality of the body's first moments would require $\int_L^R gW_*\ge0$ for the concave piecewise linear width $W_*$ of the enlarged hull restricted to $[L,R]$.
+
+Finally let $G''=g$. With $z=1/(a+bx)$ a double primitive of $f(z)$ is $(z^2-4z)/(2b^2)$ up to affine terms. Continue quadratically on the constant pieces, matching values and first derivatives. The verifier exhibits a tangent to $G$ at a point in $(\ell,r)$ strictly above $G$ at both ends $L,R$. Subtract the chord from $G$ to get $J$. Convexity on $[\ell,r]$ and the tangent give $J>0$ there. Concavity on the remaining intervals gives $J>0$ throughout the interior and $J'(L)>0>J'(R)$. Integrating by parts gives
+$$
+ \int_L^R g W_* =
+ J'(R)W_*(R)-J'(L)W_*(L)+
+ \sum_{x\ {\rm interior\ knot}} J(x)(W'_{*,+}(x)-W'_{*,-}(x))<0 .
+$$
+Equality would require both endpoint widths to vanish and no interior slope changes, impossible since $W_*(0)>0$. This contradicts centroid balance and concludes the depth-twelve exclusion. Other choices of maximizing label on this path still require their own tests.
+
+## Eight more marked exclusions and the count by depth
+
+The [projection-strip proof](#projection-intervals-for-a-whole-subtree) is run on eight further pairs. Here $i/m$ denotes a rooted tree and a label attaining the largest opposite projection. The integer in parentheses is the subtree root used for the strip test on the target. Each row reuses the source choices of subdivisions, thresholds and test directions.
+
+| Source $i/m$ | Targets $i/m$ and subtree root | Nodes per target | Split leaves per target |
+|---|---|---:|---:|
+| 9641/10 | 7389/10 (1), 8933/10 (1) | 3,745 | 1,730 |
+| 9016/9 | 9009/10 (1), 9016/10 (1), 9020/9 (1) | 5,231 | 2,447 |
+| 4764/8 | 4763/8 (10) | 3,462 | 0 |
+| 10805/8 | 11806/8 (4) | 1,704 | 0 |
+| 12484/7 | 12483/7 (9) | 7,529 | 0 |
+
+Only the search hints are copied. For each target `verifystrips0` rebuilds the parent array, path, off-path distances, common subtree, projections and surviving radius bands. Every leaf requires a new numerical exclusion for that target. Thus these are unconditional exclusions of the eight specified marks. No implication based on similarity of two tree drawings is used. The extra work amounts to 35,878 nodes and 10,801 split leaves. The full set of 51 strip tests has 91,358 nodes and 22,067 split leaves.
+
+For the following **conditional count**, start with just the 99 unmarked shapes of [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245). As before, 30 whole shapes are excluded. Starting with *all* nonroot labels on the others, the previous tests left 227 pairs. The eight checks above leave 219. The [depth-twelve argument](#a-maximum-cannot-occur-at-depth-twelve) eliminates 12485/12, leaving 218 on the same 69 shapes.
+
+| Depth of maximum | 5 | 6 | 7 | 8 | 9 | 10 | 11 | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Tree and label | 35 | 40 | 49 | 44 | 25 | 16 | 9 | 218 |
+| Marked rooted isomorphism classes | 32 | 38 | 47 | 42 | 23 | 14 | 8 | 204 |
+
+For the last row `canon` assigns each vertex a pair consisting of its mark bit and the sorted list of the corresponding pairs of its children. By induction the codes coincide exactly for root-preserving isomorphisms carrying the mark to the mark. The 14 repetitions reflect interchangeable names in the tree. They impose no symmetry on the geometry. All counts are upper bounds on remaining possibilities.
+
+## Four labels suffice for all nearly tight triples
+
+This result and the sharp moment bound below hold for any full-dimensional convex polyhedron with centroid zero. They use the actual facets, one row per facet, and require no blocking tree. Write $P=\{X:q_j\cdot X\le1\}$, $V=|P|$ and $E$ for uniform volume expectation. On facet $F_j$ put $d\nu=dA/(3V|q_j|)$ and $\lambda_j=\nu(F_j)$. This is a probability measure by decomposition into pyramids with apex zero.
+
+For a direction $v$ and an anchor $i$, put $s_j=v\cdot q_j$. Sort the other projections in descending order, using local subscripts $s_{(1)},s_{(2)},\ldots$. Denote the labels of the first three by $B$. Suppose there are at least five facets. Write
+$$
+ \Delta=s_i+s_{(1)}+s_{(2)}+s_{(3)},\qquad g=s_{(3)}-s_{(4)} .
+$$
+**A single set of at most four labels contains every such triple with $s_{(3)}\ge0$, $g>0$ and $\Delta\le g/466$.** The direction and the anchor can vary independently. Four is optimal even for thirteen facets when the number of stable facets is unrestricted.
+
+### A lower bound for surface mass
+
+Let $f=1-q_i\cdot X$, so $Ef=1$. Write $S(y)=\Pr_P(f\ge y)$ and $H(y)=\nu(f\ge y)$. For $0<y\le1$,
+$$
+ H(y)\ \ge\ \frac34 S(y)^{2/3}\ \ge\ \frac34(1-y/4)^2 .
+$$
+Indeed $p=-S'$ is the area of the section divided by $V|q_i|$. The divergence theorem for the vector field $X$ on $f\ge y$ gives $H=S-(1-y)p/3$, the cut having outer normal parallel to $q_i$. The function $U=S^{1/3}$ is concave on the actual range by Brunn–Minkowski. Since $S(f)$ is uniform on $[0,1]$ in the volume measure, Jensen gives $U(1)\ge E U(f)=3/4$. The tangent at $y$ bounds $U(1)$ from above, giving $H(y)=U(y)^2[U(y)+(1-y)U'(y)]\ge U(y)^2 U(1)$. The chord from 0 to 1 gives the last bound. Taking $y\downarrow0$ yields $\nu(f>0)\ge3/4$, so $\lambda_i\le1/4$ for every facet.
+
+### Applying the gap between the third and fourth projections
+
+The [square-slack inequality](#a-bound-using-the-square-of-a-face-slack) gives coefficients $a_j=(3/2)\int_{F_j}f^2\,d\nu$ with
+$$
+ a_i=0,\qquad 0\le a_j\le1,\qquad \sum a_j\le3,\qquad \sum a_j s_j=-s_i .
+$$
+For $N$ outside $B\cup\{i\}$ put $A_N=\sum_Na_j$ and $\Lambda_B=\sum_B\lambda_j$. Then
+$$
+ \Delta\ge s_{(3)}\sum_{j\in B}(1-a_j)-s_{(4)} A_N\ge g A_N.
+$$
+For $0<T\le1$ integrate $\min(1,f^2/T^2)$ against $\nu$. Its integral is at most $\Lambda_B+2 A_N/(3T^2)$ and at least $\int_0^T(2y/T^2)(3/4)(1-y/4)^2\,dy$. Thus
+$$
+ \Lambda_B\ge \frac34-\frac T4+\frac{3T^2}{128}-\frac{2\Delta}{3T^2g}.
+$$
+With $T=8/35$ and $\Delta/g\le1/466$ this gives $36536159/54801600>2/3$. Every member carries more than $1/6$ since the other two carry at most $1/2$. Fix any qualifying triple. Less than $1/3$ remains outside, enough for at most one more label of mass greater than $1/6$. This proves the claim. With the stronger hypothesis $\Delta/g\le1/1600$, taking $T=3/20$ gives $\Lambda_B>0.694$.
+
+For $k=1,2$ positive projections and $s_{(k+1)}<0$, use the $k$ positive labels as $B$ and put $\Delta_k=s_i+\sum_Bs_j$. Now $\Delta_k\ge(-s_{(k+1)})A_N$. The same integral with $\Lambda_B\le k/4$ and respectively $T=1,3/4$ gives
+$$
+ \Delta_1\ge (105/256)(-s_{(2)}),\qquad
+ \Delta_2\ge (4185/65536)(-s_{(3)}).
+$$
+
+### Sharpness with thirteen facets
+
+The function `four_labels` starts with the four vectors $(1,1,1),(1,-1,-1),(-1,1,-1),(-1,-1,1)$, which positively span space, and cuts one corner of the resulting tetrahedron with nine planes. For $t=-4,\ldots,4$ let
+$$
+ \epsilon=1/100,\quad (x,y)=\frac{(1-t^2,2t)}{1+t^2},\quad
+ b=-\frac{1+\epsilon-\epsilon^5 t^3/(4(1+t^2))}{3}.
+$$
+Append $b(1,1,1)+\epsilon^2(x+y,-x+y,-2y)$, with right hand side one. Exact triple intersections give 22 distinct simple vertices and thirteen genuine facets. A tetrahedral volume and first-moment calculation gives the centroid. After centering and renormalizing the inequalities, take the three last original tetrahedral labels as anchors and use the negative of the corresponding **original** vector as direction. Their three triples have union of size four and all satisfy $0<1600\Delta<g$. This example tests sharpness only for the general mass statement.
+
+## A sharp joint bound on two moments of a facet
+
+For any facet $F_j$ and nonnegative affine $f$ with $Ef=1$, put
+$$
+ \lambda=\frac{|F_j|}{3V|q_j|},\qquad w=\lambda E_j f,\qquad
+ a=\frac32\lambda E_j f^2 ,
+$$
+where $E_j$ is area average on the facet. With parameter $r\ge0$ define
+$$
+ D=1+r+r^2,\quad L=3+2r+r^2,\quad N=1+2r+3r^2,\quad
+ W=\frac{N}{DL},\qquad A=\frac{6N}{L^2}.
+$$
+Let $r_*$ be the unique positive root of $P_5=1+6r-6r^2-16r^3-15r^4-6r^5$. For every $\beta\ge0$,
+$$
+ a+\beta w\le C(\beta)=\max_{r_*\le r\le 1}\{A(r)+\beta W(r)\}.
+$$
+In particular $w\le W(r_*)<0.36993020$. For each $w$ between $1/3$ and $W(r_*)$, the sharp upper bound on $a$ is $A(r)$ at the unique $r\in[r_*,1]$ with $W(r)=w$. For example, $w\ge297/817$ forces $a\le1782/1849$. The boundary is attained even when $f$ is the slack of another facet of the same solid.
+
+### The algebraic envelope
+
+We have $W'=P_5/(D^2L^2)$ and $A'=12(1-r)(3r^2+6r+1)/L^3$. The coefficients of $P_5$ have one sign change, and $0.4679<r_*<0.4680$. Outside $[r_*,1]$ both functions are bounded above by their values at the nearer endpoint. On the interval, $Y=A/W=6D/L$ is concave as a function of $W$. Indeed
+$$
+ \frac{dY}{dW}=\frac{6I}{P_5},\qquad I=(r^2+4r+1)D^2 .
+$$
+The coefficients of $I'P_5-IP'_5$ in ascending order are
+$$
+ 0,\ 36,\ 204,\ 492,\ 642,\ 510,\ 186,\ -24,\ -66,\ -30,\ -6 .
+$$
+For $0<r\le1$ the term $186r^6$ already dominates the negative terms. Thus $dY/dW$ increases with $r$, while $W$ decreases on the interior.
+
+Choose $r_0\in(r_*,1)$ and write subscripts 0 for evaluation there. Set
+$$
+ \beta=-A'_0/W'_0,\quad C=A_0+\beta W_0,\quad
+ R=C/W_0^2,\quad K=2A_0/W_0+\beta .
+$$
+This generates every $\beta>0$ by continuity and the endpoint limits. The tangent gives $Y\le K-RW$. Thus for $x\ge0$,
+$$
+ A x^2+\beta W x\le(Kx+\beta)(W x)-R(W x)^2
+ \le\frac{(Kx+\beta)^2}{4R}
+ =C\left(\frac{Kx+\beta}{K+\beta}\right)^2 .
+$$
+For parameters outside $[r_*,1]$, first substitute the dominating endpoint in the left hand side. Equality holds at $x=1$ and $r=r_0$, proving that $C=C(\beta)$.
+
+### Passing from a facet to a segment
+
+Let $h=1-q_j\cdot X$, $g=(Kf+\beta)/(K+\beta)$ and $B(f)=f^2/2+\beta f/3$. Then $Eh=Eg=1$ and $g$ is bounded away from zero. Parallel slicing gives
+$$
+ \lim_{u\downarrow0}\frac{E[B(f)\mathbf 1_{h<u}]}{u}=a+\beta w .
+$$
+Indeed the normal displacement of the cut is $u/|q_j|$ and the translated sections converge in area to the facet. If the limit exceeds $c>C$, choose $\eta>0$ so $C/(1-\eta)<c$. For small positive $u$ the two functions
+$$
+ B(f)\mathbf 1_{h<u}-cu g,\qquad h-(1-\eta)g
+$$
+have positive integrals. Use [Kannan, Lovász and Simonovits, Lemma 2.1](https://www.renyi.hu/~miki/KannanLovSimIso.pdf#page=3) with the same boundary convention as for the square-slack estimate. The functions are zero outside the solid and on its boundary take the smaller of zero and the interior lower limit. They are lower semicontinuous and integrable. The lemma gives a segment with both integrals positive against a nonnegative affine factor squared. The first integral requires interior points, so we may trim to the solid and reparametrize.
+
+Orient the segment by increasing $h(t)$ for $0\le t\le1$. Its minimum is below $u$ and its weighted mean at least $(1-\eta)\beta/(K+\beta)$. Thus the slope is bounded away from zero for small $u$. Pass to a convergent subsequence of endpoints and of the two values of the affine factor, normalized to sum to one before normalizing the squared density to probability. In the limit $h(t)=dt$, $d>0$. Write $q$ for the limiting probability density, $\mu=\int t q(t)\,dt$ and $x=\int f(t)q(t)\,dt$. Then
+$$
+ d\mu\ge(1-\eta)(Kx+\beta)/(K+\beta).
+$$
+On each segment the parameter length with $h<u$ is at most $u$ divided by its slope. Uniform convergence of the densities and affine functions therefore gives
+$$
+ c\le \frac{q(0) B(f(0))}{d\,(Kx+\beta)/(K+\beta)}.
+$$
+Here $f(0)$ denotes the function at the initial endpoint of the limiting segment and is at most $x/(1-\mu)$. The case $q(0)=0$ is impossible. Otherwise $q(t)=3(1-t+rt)^2/D$ for some $r\ge0$, with $\mu=N/(4D)$. Substitution and the algebraic envelope give
+$$
+ c\le\frac{A(r)x^2+\beta W(r)x}{(1-\eta)((Kx+\beta)/(K+\beta))^2}\le\frac C{1-\eta},
+$$
+a contradiction. The case $\beta=0$ follows by continuity.
+
+Divide by $\beta$ and let $\beta\to\infty$ to obtain $w\le W(r_*)$. At $w=W(r_0)$ use its supporting $\beta$. At $w=W(r_*)$ let $r_0\downarrow r_*$ and drop the nonpositive term $\beta(W(r_0)-W(r_*))$. For equality take a square frustum with horizontal sections of side $1-t+rt$ for $0\le t\le1$. Use the bottom facet and $f=(1-t)/(1-\mu)$, the top facet slack after centering. The height density is the same $q(t)$ and $\lambda=\mu/D$, giving $w=W(r)$ and $a=A(r)$.
+
+### A rational test for two possible positive supports
+
+Use $f=1-q_i\cdot X$ and let $w_j,a_j$ be the two coefficients on each facet. Suppose the projections $s_j=v\cdot q_j$ are at most $-t\le0$ except for the anchor $i$ and two labels in $B=\{b,c\}$ with upper bounds $H_b,H_c>0$. Then
+$$
+ -s_i\le -t+\sum_{j\in B}H_j C\!\left(\frac{9t}{8H_j}\right).
+$$
+Indeed $\sum w_j=1$ by the divergence theorem applied to $X f$, while $w_i=a_i=0$ and $\sum a_js_j=-s_i$. Put $w=w_b+w_c$ and $\Lambda=\lambda_b+\lambda_c$. Cauchy–Schwarz gives $3w^2/2\le\Lambda(a_b+a_c)\le2\Lambda$ and hence
+$$
+ \sum_{j\notin B}a_j\ge \frac{3(1-w)^2}{2(1-\Lambda)}
+ \ge\frac{6(1-w)^2}{4-3w^2}\ge 1-\frac98 w.
+$$
+The last difference is $(3w-2)^2(4-3w)/(8(4-3w^2))$. Substitution gives the stated test.
+
+The routine `sharp_moment` checks the polynomial calculations and rational enclosures. For $H_b=H_c=201/200$ and $t=1/4$ it proves an upper bound strictly below $417919/214400$. It brackets the requested $\beta$ by two rational tangent parameters and uses the chord between them as an upper bound by convexity of $C$. No simultaneous attainability of the separate facet bounds is assumed.
+
+## A symmetric central section with thirteen sides requires an additional facet
+
+**Claim.** Let a bounded convex polyhedron of uniform density have volume centroid $O$. In some plane through $O$ suppose its section is a thirteen-gon, invariant under reflection in a line through $O$. If the radial distance from $O$ to the section boundary has only one local minimum on the circle, the solid has at least **fourteen facets**. All angles, side offsets, and inclinations of the facets out of the plane are free. The solid itself need not have a mirror plane.
+
+The condition on the section is essential to the scope of this argument. Monostability of the solid alone is not assumed to produce such a section. In particular this is a restricted obstruction to thirteen facets. It does not settle the unrestricted minimum.
+
+The implementation in `mirror_expansion` checks the stronger version below with a factor of $1001/1000$. First we derive the estimates for an exact mirror polygon. The proof uses the central plane moment construction in the original version of this submission, in particular the transverse comparison used there for thirteen prescribed directions. The new steps are an optimization over the entire positive half of the section, a cover by polygons for a sequence of diameter balls in the negative half, and a reduction of the charge assignments on the two halves of the width. The required moment argument is included here.
+
+### The two profiles
+
+Write $(x,y)$ for orthogonal coordinates in the section with $O=0$, with $x$ along the reflection axis. A local radial minimum is in the relative interior of an edge. In fact the reciprocal radius is the maximum of the linear forms of the sides on the unit circle. Each form active at a local maximum of this positive envelope would have to be stationary there. Two distinct forms cannot both have the same positive value and be stationary. There is also exactly one radial maximum, since the nonconstant analytic pieces have only isolated extrema and the extrema alternate. Both extrema lie on the axis. Choose $x>0$ toward the minimum. The minimum occurs on the perpendicular side at the positive end. The opposite end is a vertex, since a local radial maximum cannot be interior to a side.
+
+On the arc with $y>0$ there are six other sides. They give a piecewise linear concave function
+$$
+ f(x)=\min_{1\le i\le6}(\ell_i-c_i x),\qquad \ell_i>0,\quad c_1>c_2>\cdots>c_6.
+$$
+The section has $-f(x)\le y\le f(x)$ from the negative end to the distinguished side. Normalize by a common dilation so $f(0)=1$. On each side the squared radial distance $x^2+f(x)^2$ is nonincreasing with $x$, so at its right endpoint $v$,
+$$
+ v\le c_i f(v).
+$$
+Let $k$ be the first index with $\ell_k=1$, and $c=c_k$. Then $c\ge0$. At the point where $f$ vanishes for negative $x$, necessarily $c_6<0$, hence $1\le k\le5$. The two moments used below are
+$$
+ P=12\int_{x>0}x^2f(x)\,dx,\qquad
+ N=12\int_{x<0}x^2f(x)\,dx.
+$$
+All integrals of widths are over the occupied interval.
+
+### Uniform upper bound for the positive moment
+
+For a line $\ell-a x$ with $a\ge0$ the right endpoint is at most $\ell a/(1+a^2)$. The preceding line of slope $-b$, $b\ge a$, has intercept at most $\ell(1+ab)/(1+a^2)$. Inducting back toward the positive end, take equality in all these bounds. This only increases the side lines and the position of the final vertical side. Consecutive intersections in this comparison occur in the right order because $(1+ab)b\ge a(1+b^2)$. Equal consecutive slopes can be interpreted by continuity.
+
+For $k$ lines, initial intercept one and initial slope $-a$, denote the resulting supremum of the positive moment by $P_k(a)$. Integrating the line up to the endpoint for $k=1$ gives $P_1(a)=a^3(4+a^2)/(1+a^2)^4$. For $k>1$,
+$$
+ P_k(a)=\sup_{b\ge a}
+ \frac{(1+ab)^4P_{k-1}(b)-(b-a)a^4}{(1+a^2)^4}.
+$$
+Indeed the correction is the integral of the difference of the first two lines up to their intersection, with the factor $12x^2$. The remaining integral scales with the fourth power of the intercept.
+
+Put $a=\tan\alpha,\ b=\tan\gamma$, $u=\sin\alpha$, $v=\sin\gamma$, $d=\gamma-\alpha$, $t=v\cos d$, and
+$$
+ V_k(\alpha)=\sec^4\alpha\,P_k(a)-\tan\alpha\sin^4\alpha .
+$$
+Then $V_1=4\sin^3\alpha\cos\alpha$, and $V_k$ is the supremum for $\alpha\le\gamma\le\pi/2$ of
+$$
+ A V_{k-1}(\gamma)+T,\qquad
+ A=\cos^4 d,\qquad T=v\sin d\,(t+u)(t^2+u^2).
+$$
+This follows by factoring $t^4-u^4$ and using $t-u=\cos\gamma\sin d$. The last expression has no singularity at the upper endpoint. In particular $0\le V_k\le4k$.
+
+#### Integer interpolation certificate
+
+Both angular coordinates use the half-angle tangent on $[0,1]$ in $G=2048$ equal steps. Thus sines and cosines are rational at nodes. Interpolating a function with second derivative bounded in absolute value by $B$ costs at most $B/(8G^2)$. The angle as a function of its grid coordinate has first derivative at most 2 and absolute second derivative at most 3. A product of $j$ sine and cosine factors with angular speeds at most one has first and second angular derivatives bounded by $j$ and $j^2$ respectively. Hence the grid-coordinate bounds for $V_1,A,T$ are $304,76,1120$. For $T$ use four terms, each with at most eight factors. For the last term of $P_k=\cos^4\alpha\, V_k+\sin^5\alpha\cos\alpha$ use $162$.
+
+The entries of `upper_cells` are rounded upwards with scale $S=2^{31}$. Once the previous upper function is available by linear interpolation, interpolate $A,T$ in the control coordinate. The interpolation cost for these coefficients together is at most $(76\cdot4(k-1)+1120)/(8G^2)$ using the true bound on $V_{k-1}$. The product of two linear interpolants at a common fraction differs from the interpolation of the products by that fraction times its complement times $(A_0-A_1)(U_1-U_0)$ for the previous upper values $U_i$. Add the positive part divided by four. This handles every intermediate control, using the larger endpoint sum. Rounding $A$ upwards is valid since the previous upper values are nonnegative.
+
+For fixed control the same derivative bound covers interpolation in the state coordinate. The control grid search at node $i$ includes intervals starting at node $\max(0,i-1)$, so neither endpoint evaluation loses an admissible control in the triangle $\gamma\ge\alpha$. The total error allowance is thus twice the one-coordinate bound. The descending blocks use guard rows on their lower-index side for this one-cell overlap. Last, convert $V_k$ to $P_k$ with the same product rule, now using $(304k+162)/(8G^2)$. The result bounds $P$ using the cells meeting the permitted range of $c$.
+
+### Outer polygons on the negative half
+
+Write a side as $p x+q y\le1$ with $q>0$ on the first arc. Its polar vector in the coordinates used here is $v=(q,-p)=(1,-c_i)/\ell_i$. At $x=-u$, $u\ge0$, the corresponding linear form is $q y+v_2 u$. The opposite arc uses $(-q,v_2)$. All $|q|\le1$. For successive sides $v,w$ in increasing index order the endpoint inequality in the first section gives
+$$
+ |w|^2\le w\cdot v.
+$$
+Indeed at the common endpoint $(x,y)$ one has $x/y\le c_{i+1}$ and $y>0$. Equivalently $\ell_i/\ell_{i+1}\le(1+c_i c_{i+1})/(1+c_{i+1}^2)$.
+
+The first $k$ lines are dominated on the negative half by the maximum of zero and the two forms from $(\pm1,-c)$. Use the lower endpoint of the range of $c$ here. Any subsequent lines with $c_i\ge0$ can be replaced by $(1,0)$ and its reflection, with zero also available. This dominates them on their own half, and they are nonpositive on the other half. These replacements obey the diameter inequalities and only improve the parent's projection for the first descendant with $c_i<0$. There remain $m=6-k$ steps in the closed first quadrant, in nondecreasing order of direction angle. A replacement has angle zero.
+
+The routine `strip` covers one such step for angles between unit directions $L,R$ with gap $2\delta\le\pi/2$. Suppose $a,b$ bound the positive parts of all parent projections on $L,R$. For $E$ between them the child's length is at most the positive part of the parent projection on $E$. Expressing $E$ as a nonnegative combination of $L,R$ gives the upper bound $v_*\cdot E$, where $v_*\cdot L=a$, $v_*\cdot R=b$. The child is therefore inside the ball with diameter $[0,v_*]$.
+
+A supporting half-plane of this ball cuts the two rays at lengths
+$$
+ \frac{(a+b)^2}{4b\cos^2\delta},\qquad \frac{(a+b)^2}{4a\cos^2\delta}
+$$
+when $a,b>0$. Indeed the normal is the reflection of $v_*$ across the angular bisector. Its dot products with the ray directions are $b,a$. Its support on the ball is the squared projection of $v_*$ on the bisector. The alternative common length $\max(a,b)/\cos^2\delta$ also works, since the coefficients expressing $E$ sum to at most $\sec\delta$. All lengths are rounded upwards along the same rational rays. The resulting triangles are clipped at $q=1$. At each fixed $q$ only the greatest second coordinate is needed for either the next step or upper estimates on this half of the plane. When it occurs, $q=0$ is bounded on all rays by the two uncharged forms with slopes $\pm2^{-60}$ and the same intercept. The order constraints are used only to trim boxes. Each split keeps both closed children.
+
+These outer bounds also apply after subtracting $\tau(1-|q|)$ from the second coordinate of a selected line. For one sign of $q$ this change is affine in $q$, so the values at the triangle vertices still suffice. At the origin the changed form is nonpositive. Charge every vertex of a group's outer polygon together, because it represents a single actual facet. At this point we use the hypothesis of thirteen facets. The thirteen distinct sides must account for all thirteen planes. No additional unobserved facet has to be represented on another charge assignment.
+
+### Why the lift costs additional moment
+
+Use the half-spaces $p_i x+q_i y+b_i t\le1$ of the actual solid. For intercepts $c_i'$ define
+$$
+ H_{c'}(y)=\max_i(c_i'+q_i y),\qquad S(c')=\int_{\mathbb R} H_{c'}(y)^{-4}\,dy,\qquad
+ R(c')=S(c')^{-1/3}.
+$$
+If the envelope has nonpositive minimum use $S(c')=\infty$ and $R(c')=0$. Polar integration gives $P=3S(p)/2$ and $N=3S(-p)/2$. For example the squared $x$ moment on the negative side of the section is $S(-p)/4$ by integrating points $(-u,uy)$, and it also equals $N/6$.
+
+The function $R$ is coordinatewise nondecreasing and sublinear. For a proof of the triangle inequality, normalize two positive values to one. Match the cumulative distributions of $H_c^{-4}$ and $H_d^{-4}$ by increasing transport $T$, with derivative $(H_d(T(y))/H_c(y))^4$. At the point $\lambda y+(1-\lambda)T(y)$ the fourth power of the envelope of $\lambda c+(1-\lambda)d$ is at most $(\lambda+(1-\lambda)T'(y))H_c(y)^4$ by convexity, whenever its minimum is positive. Changing variables proves that its $R$ is at most one. If $H_c(y_0)\le0$, the bound $H_{c+d}(y_0+y)\le H_d(y)$ proves $R(c+d)\le R(d)$. Positive homogeneity supplies the general assertion.
+
+Now $g(x,t)=R(xp+tb)$ is the gauge of a bounded plane body $L$ containing zero in its interior. Positivity away from zero follows from boundedness of the solid. Also $L$ is centered. In fact integration over $(x,t)=\lambda v$ for unit $v$ and $y=\lambda z$ gives the solid's first moment in those two coordinates as $\int v g(v)^{-3}dv/4$, while the moment of $L$ is the same integral divided by three.
+
+Normalize the positive $x$ intercept to one and shear $x$ by a multiple of $t$ so $x\le1$ supports $L$ there. Then $g(x,t)=R(xS(p)^{1/3}p+tB)$ for a vector $B$. The negative $x$ intercept is $-r_*$ with $r_*^3=N/P$. Write $a_+,-a_-$ for the two $t$ intercepts and $\omega_\pm=a_\pm/(a_++a_-)$. The ratio of opposite radii of a centered plane body is at most two. Indeed slice parallel to support lines. The concave slice length on an interval $[0,h]$ has mean position between $h/3$ and $2h/3$ by comparison to the weights $h-x$ and $x$, respectively. This gives containment of the negative half-scale copy by applying the support inequality in all directions. Hence $r_*\le2$ and each weight is at least $1/3$.
+
+#### A bound on the smaller weight
+
+If $r_*\ge3/2$, normalize $a=a_+\ge b=a_-$ with $a+b=1$ after reflecting if necessary. Temporarily put $r=r_*$. Compare $L$ to the triangle with vertices $(-r,0),(1,a(1+1/r)),(1,-b(1+1/r))$. For $x>0$ the triangle contains $L$, by joining to $(-r,0)$. For $x<0$ it is contained in $L$, by convexity. The absolute $x$ moment of their symmetric difference is the signed moment of the triangle,
+$$
+ \Delta=(2+3r-r^3)/(6r).
+$$
+The signed $t$ moment of the triangle is $(a-b)(r+1)^3/(6r^2)$.
+
+On $0\le x\le1$ let $e(x)$ be the lost upper width at $x$. It is convex with $e(0)=0$. Monotonicity of $e(x)/x$ gives $\int e\le(3/2)\int xe$. Positive ordinates lost are at most $a(1+x/r)$, costing at most $a(3/2+1/r)$ times the corresponding absolute $x$ moment. At $x=-u$, $0\le u\le r$, let $e(u)$ instead be the extra lower width. It is concave, nonnegative, and $\int e\le(3/r)\int ue$ by monotonicity of $e(u)/(r-u)$. All negative ordinates have magnitude at most $b(1+u)$ by joining to $(1,0)$. The extra strip begins at magnitude $b(1-u/r)$, so its mean magnitude is at most $b(1+u(1-1/r)/2)$. This costs at most $b(1/2+5/(2r))\le a(3/2+1/r)$ times the absolute $x$ moment. For $u>r$ use $b(1+u)\le b(1+1/r)u$. All other changes have the unfavorable sign. Thus the loss of $t$ moment cannot exceed $a(3/2+1/r)\Delta$.
+
+It follows that $1-b/a\le d(r)=(1+3r/2)(2-r)/(1+r)$. As $d$ decreases, any lower bound $r\in[3/2,r_*]$ allows the two weights to be bounded below by
+$$
+ w=\max\{1/3,(1-d(r))/(2-d(r))\}.
+$$
+Use $w=1/3$ for smaller $r$.
+
+#### Assigning the losses
+
+Put $b^\pm=\pm a_\pm B$ and $D_i^\pm=\inf_y(H_{b^\pm}(y)-q_i y)-b_i^\pm\ge0$. Raising the intercepts by these amounts leaves the two envelopes unchanged, hence $R(b^\pm+D^\pm)=1$. Each envelope has minimum at least $\kappa=(2/3)^{1/3}$. Its slopes are between $-1$ and $1$, so integrate the inverse fourth power of the upper comparison consisting of two lines of slopes $\pm1$ meeting at the minimum.
+
+For arbitrary $y_+,y_-$ put $Y=y_+/a_++y_-/a_-$ and $T=H_{b^+}(y_+)/a_+ +H_{b^-}(y_-)/a_-$. By cancellation of the two intercept terms associated with each label, $T\ge |Y|$. Thus $T-q_iY\ge(1-|q_i|)T$. Taking independent infima and using the lower bound on both envelopes gives
+$$
+ \frac{D_i^+}{a_+}+\frac{D_i^-}{a_-}\ge\kappa(1-|q_i|)(1/a_++1/a_-),\qquad
+ D_i^++D_i^-\ge\frac{\kappa(1-|q_i|)}{1-w}.
+$$
+
+Take any $0<r\le r_*$. On the segments $v_\pm(t)=(-r(1-t),\pm a_\pm t)$ define $z_\pm(t)=1-g(v_\pm(t))$. They are nonnegative and concave. For $s=t/(1-t)$, subadditivity after filling the gaps gives
+$$
+ z_\pm(t)\ge(1-t)\big[1-R(-rS(p)^{1/3}p-sD^\pm)\big].
+$$
+The bracket is nondecreasing and concave in the nonnegative losses $D^\pm$. For a lower bound on the weighted sum reduce each selected pair of losses to the stated lower bound on its sum. A concave function on the resulting box is bounded below by its minimum at the corners. Thus one may charge each label fully to one sign, making complementary masks. Losses on the earlier labels may be discarded entirely.
+
+#### The numerical inequality to contradict
+
+Let $Z=\sum\omega_\pm z_\pm$. For any fixed $0<t<1$ put $d_\pm=z_\pm(t)/(1-t)$. For a point $(x,y)$ of $L$ with $x\ge0$ add $xv_\pm(t)/(r(1-t))$ to reach the vertical axis. Subadditivity gives $\pm y\le a_\pm(1+x(1-d_\pm)/r)$. Integrating the positive first moment gives the upper bound $\sum a_\pm(1/2+(1-d_\pm)/(3r))$. On the negative side integrate on rays $\lambda v_\pm(u)$ with Jacobian $r a_\pm\lambda$. The absolute first moment equals
+$$
+ \frac{r^2}{3}\sum_\pm a_\pm\int_0^1(1-u)(1-z_\pm(u))^{-3}\,du.
+$$
+This identity holds even if $(-r,0)$ is interior to $L$. By equality of the moments and Jensen's inequality, for any lower bound $d$ on $Z(t)/(1-t)$ and any piecewise linear lower bound $Z_0\le Z$,
+$$
+ r^3 J+2d\le 2+3r,\qquad
+ J=2\int_0^1(1-u)(1-Z_0(u))^{-3}\,du.
+$$
+Take chords between lower bounds on $Z$ at the knots, using zero at both endpoints. For an interval $[a,b]$ write $u=1-Z_0(a)$ and $v=1-Z_0(b)$. Direct integration gives $(b-a)((1-a)/(u^2v)+(1-b)/(uv^2))$. For the term $d$ use the largest knot bound on $Z(t)/(1-t)$.
+
+### Finite coverage and rounding
+
+For an angular box write $B$ for the computed positive upper bound, $L_0$ for the uncharged negative lower bound from the outer polygons. These now denote unscaled rational values. The test stops immediately if $L_0>8B$. Otherwise use $r$ rounded down from $(L_0/B)^{1/3}$ and $w$ rounded down as above. At a knot $t$, each selected point $(q,z)$ of the negative outer polygons is changed to
+$$
+ \left(q,z-\tau(1-|q|)\right),\qquad
+ \tau=\frac{t}{1-t}\frac{L_0^{-1/3}}{1-w}.
+$$
+Indeed $r^3 P\le L_0$ and $P=3S(p)/2$. After dividing the intercept vector by $r S(p)^{1/3}$ this is a lower bound on the required charge factor. All charges are rounded down. If $T$ is the resulting lower bound for $3S/2$ of the charged envelope, the bracket in the bound for $z_\pm$ is at least $1-(L_0/T)^{1/3}$. One may use zero if the last estimate is negative. The minimum over masks also covers either endpoint of the allowed weight interval by taking complements.
+
+The quick check uses only one-sided masks. For the actual outer polygon with fixed rounded charges write $T(A,B)$ for its **exact** charged moment when masks $A,B$ are used on the two sides. There is a useful inequality
+$$
+ T(A,B)\ge T(A,\emptyset)+T(\emptyset,B)-T(\emptyset,\emptyset).
+$$
+At negative height $-u$ the width is the positive part of the sum of the two respective side bounds, one depending only on each mask. Each charge can only increase the corresponding bound. The inequality follows pointwise from convexity of the positive part. If a changed envelope has nonpositive minimum use the infinite integral convention. By symmetry and concavity of $F(T)=1-(L_0/T)^{1/3}$, we may therefore bound $F(T(A,B))$ below by the average of $F(2T(A,\emptyset)-T(\emptyset,\emptyset))$ and its analogue for $B$. Apply this to both complementary masks. The weighted average is bounded below by the minimum over a single mask and its complement. An upper bound for the subtracted uncharged moment is used here. When necessary the full test evaluates all two-sided combinations up to reflection.
+
+For reproducibility, if two successive active lines $(q_i y+z_i)/W$ have $q_1<q_2$, put $d=q_2-q_1$ and $h=q_2 z_1-q_1 z_2$. Their common value at the breakpoint is $h/(Wd)$. Telescoping the inverse fourth power integrals and multiplying by $3/2$ gives the breakpoint contribution
+$$
+ -\frac{W^4d^4}{2q_1q_2 h^3}.
+$$
+There are no zero slopes. Infinite integrals may be underestimated by a large positive sentinel. The uncharged envelope has positive minimum whenever it is used for subtraction. With scale $S$ each term, even a negative one, is floored separately. Adding the number of lines in scaled units thus gives a valid upper bound. Integer cube root proposals are checked by cubing both neighboring integers. All comparisons are on integers. Failure of an estimate causes further subdivision and can never close a leaf.
+
+The positive table uses the grid with denominator $2048$. The negative directions use the same half-angle parametrization with denominator $65536$, and polar coordinates of scale $W=2^{60}$. Midpoints in integer parameter units give two overlapping closed boxes. The two stopping rules for unresolved cells raise errors. The search also checks the total count of nodes against twice the leaf count minus one.
+
+## A quantitative obstruction to flattening a 13-facet body
+
+This note strengthens [the mirror-section argument](#a-symmetric-central-section-with-thirteen-sides-requires-an-additional-facet). The input is a bounded convex polyhedron with its volume centroid at the origin. It has at most thirteen facets. Project the facet covectors of the inequalities $a_i\cdot X\le1$ onto a fixed two-dimensional subspace, giving $u_i$. One can equivalently use any two linearly independent functionals on the covectors. An invertible linear change of coordinates realizing them preserves the centroid. Directions, ratios, and reflection in the statement refer to these two chosen coordinates.
+
+### Certificate
+
+Set $\Lambda=1001/1000$. It is impossible that
+$$
+ u_i=s_i v_i,\qquad 1\le s_i\le\Lambda,
+$$
+where the planar polygon $K_0=\{X:v_i\cdot X\le1\}$ is symmetric about a line through zero and its radial distance has exactly one local minimum. The factors $s_i$ need not be symmetric. Redundant model inequalities and zero vectors are permitted. Neither the actual section nor the solid is required to have an axis of symmetry. Only the model has that property.
+
+By a common dilation let $f(0)=1$ in the notation of the mirror-section proof. Denote the actual section by $K$, the moments of its two halves by $P,N$, and their model versions by $P_0,N_0$. Each of these moments is six times the integral of $x^2$ on the respective half. Then
+$$
+ \Lambda^{-1} K_0\subseteq K\subseteq K_0,\qquad P\le P_0,\quad N\ge N_0/\Lambda^4.
+$$
+The three-dimensional centroid gives $N/P\le8$ by the same centered planar body $L$ as before. This argument uses no reflection of $K$. Write $B$ for the computed positive bound for $P_0$ and $U$ for the lower bound on $N_0$ from the uncharged polygons.
+
+The model has one axial side and paired sides, say $h$ on each arc. The first active index at zero has $1\le k<h$, so $h\ge2$. For $h\le5$ the tests give $U>8\Lambda^4B$ throughout, a contradiction. It suffices to check $h=5$ by repeating the final line, leaving the moments unchanged. These repeated polar steps obey the non-strict diameter inequalities and the angle order. No assignment of losses is used for these tests.
+
+For $h=6$ each model side has its own actual facet label. In particular there is no extra label hiding behind one of the model lines. Write $(p_i,q_i)$ for the model covectors. Put $Q=\max_i|s_i q_i|$. The actual slopes in the two transverse envelopes now range from $-Q_-$ to $Q_+$, with $1\le Q_-,Q_+\le Q\le\Lambda$. Denote $Q_{\min}=\min(Q_-,Q_+)$. The minimum of each envelope with $R=1$ is at least $(2/(3Q))^{1/3}$, by comparison with a pair of lines of slopes $\pm Q$. In the gap estimate $T\ge Q_{\min}|Y|$ follows by testing the two extreme labels. Thus the sum of the two losses for a label is bounded below by
+$$
+ D_i^++D_i^-\ \ge\ \frac{(2/(3\Lambda))^{1/3}}{1-w}\,(1-\Lambda |q_i|)_+ .
+$$
+Here $w$ is a lower bound for the smaller intercept weight. We used both extreme slopes, so even unequal scale factors on opposite arcs are allowed.
+
+Use $r$ rounded down from $(U/(\Lambda^4B))^{1/3}$ and the smaller-weight estimate at this $r$. In the formula for a knot let $s=t/(1-t)$, and use $S$ of the actual positive section, so $3S/2=P$. After factoring $\Lambda r S^{1/3}$ from the negative envelope, the assigned decrement is at least
+$$
+ \frac{s}{\Lambda rS^{1/3}}\frac{(2/(3\Lambda))^{1/3}}{1-w}(1-\Lambda |q_i|)_+
+ \ \ge\ \frac{s U^{-1/3}}{1-w}(1-\Lambda |q_i|)_+ .
+$$
+The inequality uses $\Lambda^4 r^3P\le U$. The corresponding uncharged form is $s_i(-p_i+q_i y)/\Lambda$, dominated by $\max(0,-p_i+q_i y)$. Subtracting the decrement gives an upper estimate by the charged model form together with zero. If the upper envelope does not stay positive its inverse fourth-power integral is infinite. Otherwise adjoining zero has no effect. If $T'$ is the lower bound on the charged moment of the model outer envelope, positive homogeneity and the last bound on $\Lambda^4r^3 P$ therefore give the same deficit lower bound $1-(U/T')^{1/3}$, truncated at zero.
+
+The integer checker `mirror_expansion` uses the smaller charge $(1-W|q|/\mathrm{CUT})_+$, with $\mathrm{CUT}=\lfloor1000W/1001\rfloor$ and $W=2^{60}$. On one side it is piecewise affine in the polar slope with a kink at $\mathrm{CUT}/W$. Before charging, add the intersections of that vertical line with the edges of each outer polygon, including the edges from the origin. Round each new height up. On either side of the cut the charged support is bounded by the maximum over the resulting vertices, including zero. The same label mask applies to both pieces. This clipping is important since interpolation across the kink without adding it would not give the needed upper bound. Replacing a zero slope by two uncharged points with tiny opposite slopes remains an enlargement. The uncharged moment and both charged moments use the same augmented polygons. All other inequalities and the integer rounding rules are those of the mirror-section proof.
+
+### Corollary for a tree of blocking inequalities
+
+Suppose the projected nonzero covectors $u_i$ have a rooted tree, invariant under an axial reflection. The root lies on the axis and every other covector and its parent relation have their reflected partner. On each edge put
+$$
+ R_i=\frac{u_i\cdot u_{\operatorname{par}(i)}}{|u_i|^2}.
+$$
+Then some nonempty consecutive downward segment has product **strictly below $1000/1001$**. A nonpositive ratio already suffices. Otherwise, if every product were at least $1/\Lambda$, start with $s_0=1$ and put $s_i=\max(1,s_{\operatorname{par}(i)}/R_i)$. This is the maximum of one and all reciprocal segment products ending at $i$, and is invariant under reflection. The model $v_i=u_i/s_i$ satisfies $v_i\cdot v_{\operatorname{par}(i)}\ge|v_i|^2$. It remains bounded in the sense that the polar hull still contains zero in its interior.
+
+A radial minimum would be a local maximum of the positive support envelope on the unit circle. All active vectors must be positive multiples of that unit direction with the same length, so they coincide. For any active vector the model parent inequality forces the parent to be active too. Inducting gives the root, leaving at most one possible direction. Compactness gives at least one minimum. This contradicts the certificate.
+
+### A geometric form of the corollary
+
+For a three-dimensional tree satisfying the strict inequalities $a_i\cdot a_{\operatorname{par}(i)}>|a_i|^2$, consider an orthogonal projection which preserves the reflected tree. Write $a_i=(u_i,b_i)$. If $m$ is the smallest norm $|a_i|$ and $D=\max_i|b_i|$, then
+$$
+ D>m\sqrt{1-\Lambda^{-2}}.
+$$
+Indeed when $D<m$, put $n_i=|a_i|$. Then
+$$
+ R_i>\frac{n_i^2-b_i b_{\operatorname{par}(i)}}{n_i^2-b_i^2}
+ \ \ge\ \sqrt{\frac{n_i^2-b_{\operatorname{par}(i)}^2}{n_i^2-b_i^2}} .
+$$
+The last comparison follows on squaring from $n_i^2(b_i-b_{\operatorname{par}(i)})^2\ge0$. Along a descending segment, the $n_i$ decrease strictly. In the squared product, each internal $b_i^2$ occurs as $(n_{i+1}^2-b_i^2)/(n_i^2-b_i^2)$, minimized at $D^2$. Taking the first omitted coordinate at its maximum magnitude and the last at zero gives a telescoping lower bound $1-D^2/n_{\rm end}^2$. Apply the segment obstruction.
+
+One can replace $m$ here by the inradius $\rho$ of the **projected polar hull about zero**, even when some projections are zero. Suppose $D\le\rho\sqrt{1-\Lambda^{-2}}$. Retain the vertices of that hull and all their ancestors. They have original norms at least $\rho$ and nonzero projections. The same product proof assigns factors in $[1,\Lambda]$ on this subtree. Give every unretained label the factor $\Lambda$. Such labels are redundant in the model since the retained dilates contain the original polar hull divided by $\Lambda$. Thus they cannot introduce new radial minima and the same contradiction follows.
+
+This quantitative necessary condition concerns specific two-dimensional projections. The existence of such a projection with small enough omitted coordinate has not been established for all 13-facet monostable solids.
+
+### Verification result
+
+Run `python -I run.py --extension`. The calculation covers the four tests with $h=5$ and the five with $h=6$. In all there are 63,167 nodes and 31,588 leaves with no unresolved cells. The maximum subdivision depth is 31.
+
 
 ## A finite bound from the axial profile
 
@@ -802,7 +1280,7 @@ The compressed data supply subdivision decisions and choices of lines only. Ever
 The remaining checks combine an exclusion of **tree 4349**, a universal obstruction to short maximizing paths, and exclusions using whole subtrees.
 
 * The new tree exclusion and the individual marked exclusions below are unconditional for those parent arrays. As before, an edge towards the root is a strict blocker. A mark may be any label maximizing $M=\max_i(-e\cdot a_i)$, including an internal label and including ties.
-* Assuming only the 99 unmarked rooted shapes in [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) contain all possibilities at thirteen, the program leaves **69 shapes and 227 choices of (shape, label)**. Each surviving label has **depth at least five**. The check starts with every nonroot vertex of each remaining shape. It does not import the earlier selection of admissible labels. The counts are upper bounds on candidates. No feasibility is asserted.
+* Assuming only the 99 unmarked rooted shapes in [#298245](https://github.com/lefttosolve2/open-math-agents/pull/298245) contain all possibilities at thirteen, the program leaves **69 shapes and 218 choices of (shape, label) after the December update**. Each surviving label has **depth between five and eleven**. The check starts with every nonroot vertex of each remaining shape. It does not import the earlier selection of admissible labels. The counts are upper bounds on candidates. No feasibility is asserted.
 
 ### One additional sign bit
 
@@ -1003,7 +1481,7 @@ $$
 $$
 Take the hull of the surviving intersections. This can only enlarge the search region. The same terminal tests as for the projection strips apply. The extra feature is that a subdivision may end with **unresolved** boxes. Every such box is reconstructed by the verifier. For a tested cosine threshold $c$, retain every bin meeting $\cos\theta_k\ge c$ with its previous interval, and also every bin meeting any unresolved box with the radius range from that box. Retain the hull of these alternatives intersected with the old interval. The updated global cosine lower bound is the lesser of the threshold and all unresolved lower bounds, or a stronger previously proved bound. Propagate radii again. The routine `update` uses both bins at shared endpoints. No positive amount of untested angle or radius is discarded. Every final claim requires an empty row in every band.
 
-The two choices (11251,7) and (11806,6) are checked directly by ordinary path caps in 93 and 133 boxes respectively, starting with the entire angle at position two. This avoids reliance on an earlier list of marked choices. The other projection-strip proofs use 34 marked pairs, including the four needed for 9313 and 10864. The seven additional proofs use 24,138 subdivision cells with 691 terminal strip splits. Each stored list consists of integer search hints. The verifier derives the boxes, checks the coverage and recomputes all numerical inequalities. The proof uses an integer partition of the radii chosen from the widest input in each group of boxes. This choice is made before skipping nonterminal cells.
+The two choices (11251,7) and (11806,6) are checked directly by ordinary path caps in 93 and 133 boxes respectively, starting with the entire angle at position two. This avoids reliance on an earlier list of marked choices. The first group of projection-strip proofs uses 34 marked pairs, including the four needed for 9313 and 10864. The next seven proofs use 24,138 subdivision cells with 691 terminal strip splits. Each stored list consists of integer search hints. The verifier derives the boxes, checks the coverage and recomputes all numerical inequalities. The proof uses an integer partition of the radii chosen from the widest input in each group of boxes. This choice is made before skipping nonterminal cells. The [eight later replays](#eight-more-marked-exclusions-and-the-count-by-depth) use these same procedures.
 
 ## How many different blockers are possible?
 
